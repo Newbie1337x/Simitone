@@ -99,7 +99,7 @@ namespace Simitone.Client
         {
 
             var settings = GlobalSettings.Default;
-            if (FSOEnvironment.DPIScaleFactor != 1 || FSOEnvironment.SoftwareDepth)
+            if (FSOEnvironment.DPIScaleFactor != 1)
             {
                 settings.GraphicsWidth = (int)(GraphicsDevice.Viewport.Width / FSOEnvironment.DPIScaleFactor);
                 settings.GraphicsHeight = (int)(GraphicsDevice.Viewport.Height / FSOEnvironment.DPIScaleFactor);
@@ -306,8 +306,23 @@ namespace Simitone.Client
 
             if (HITVM.Get() != null) HITVM.Get().Tick();
 
-            base.Update(gameTime);
+            try {
+                base.Update(gameTime);
+            } catch (Exception e) {
+                System.IO.File.WriteAllText(System.IO.Path.Combine(FSOEnvironment.UserDir, "crash.txt"), e.ToString());
+                throw;
+            }
             GameThread.UpdateExecuting = false;
+        }
+
+        protected override void Draw(GameTime gameTime)
+        {
+            try {
+                base.Draw(gameTime);
+            } catch (Exception e) {
+                System.IO.File.WriteAllText(System.IO.Path.Combine(FSOEnvironment.UserDir, "crash.txt"), e.ToString());
+                throw;
+            }
         }
     }
 }
