@@ -32,8 +32,8 @@ namespace Simitone.Android
             System.IO.Directory.CreateDirectory(FSO.Common.FSOEnvironment.UserDir);
             FSO.Common.FSOEnvironment.Linux = false;
             FSO.Common.FSOEnvironment.DirectX = false;
-            FSO.Common.FSOEnvironment.SoftwareDepth = true;
-            FSO.Common.FSOEnvironment.UseMRT = false;
+            FSO.Common.FSOEnvironment.SoftwareDepth = false;
+            FSO.Common.FSOEnvironment.UseMRT = true;
             FSO.Common.FSOEnvironment.SoftwareKeyboard = true;
             FSO.Common.FSOEnvironment.GameThread = System.Threading.Thread.CurrentThread;
             FSO.Common.FSOEnvironment.EnableNPOTMip = false;
