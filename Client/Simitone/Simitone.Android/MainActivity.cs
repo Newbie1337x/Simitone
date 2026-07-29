@@ -25,6 +25,7 @@ namespace Simitone.Android
 
             string path = global::Android.OS.Environment.ExternalStorageDirectory.AbsolutePath + "/Simitone/";
             
+            FSO.Common.FSOEnvironment.GLVer = 2;
             FSO.Common.FSOEnvironment.ContentDir = "Content/";
             FSO.Common.FSOEnvironment.GFXContentDir = "Content/OGL/";
             FSO.Common.FSOEnvironment.UserDir = path + "/";
