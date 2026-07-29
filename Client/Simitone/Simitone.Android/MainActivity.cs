@@ -27,14 +27,19 @@ namespace Simitone.Android
             
             FSO.Common.FSOEnvironment.GLVer = 2;
             FSO.Common.FSOEnvironment.ContentDir = "Content/";
-            FSO.Common.FSOEnvironment.GFXContentDir = "Content/OGL/";
+            FSO.Common.FSOEnvironment.GFXContentDir = "Content/iOS/";
             FSO.Common.FSOEnvironment.UserDir = path + "/";
             System.IO.Directory.CreateDirectory(FSO.Common.FSOEnvironment.UserDir);
             FSO.Common.FSOEnvironment.Linux = false;
             FSO.Common.FSOEnvironment.DirectX = false;
             FSO.Common.FSOEnvironment.SoftwareDepth = true;
+            FSO.Common.FSOEnvironment.UseMRT = false;
             FSO.Common.FSOEnvironment.SoftwareKeyboard = true;
             FSO.Common.FSOEnvironment.GameThread = System.Threading.Thread.CurrentThread;
+            FSO.Common.FSOEnvironment.EnableNPOTMip = false;
+            FSO.Common.FSOEnvironment.TexCompress = false;
+            FSO.Common.FSOEnvironment.TexCompressSupport = false;
+            FSO.Files.ImageLoader.UseSoftLoad = false;
 
             if (FSO.Client.GlobalSettings.Default.LanguageCode == 0) FSO.Client.GlobalSettings.Default.LanguageCode = 1;
             FSO.Files.Formats.IFF.Chunks.STR.DefaultLangCode = (FSO.Files.Formats.IFF.Chunks.STRLangCode)FSO.Client.GlobalSettings.Default.LanguageCode;
