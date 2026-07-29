@@ -42,6 +42,13 @@ namespace Simitone.Android
             FSO.Common.FSOEnvironment.Enable3D = true;
             FSO.Files.ImageLoader.UseSoftLoad = false;
 
+            try
+            {
+                string logStr = $"[{System.DateTime.Now:yyyy-MM-dd HH:mm:ss}] Simitone Android Starting...\r\nGLVer: {FSO.Common.FSOEnvironment.GLVer}\r\nUseMRT: {FSO.Common.FSOEnvironment.UseMRT}\r\nSoftwareDepth: {FSO.Common.FSOEnvironment.SoftwareDepth}\r\nGFXContentDir: {FSO.Common.FSOEnvironment.GFXContentDir}\r\n";
+                System.IO.File.AppendAllText(System.IO.Path.Combine(FSO.Common.FSOEnvironment.UserDir, "startup_log.txt"), logStr);
+            }
+            catch { }
+
             if (FSO.Client.GlobalSettings.Default.LanguageCode == 0) FSO.Client.GlobalSettings.Default.LanguageCode = 1;
             FSO.Files.Formats.IFF.Chunks.STR.DefaultLangCode = (FSO.Files.Formats.IFF.Chunks.STRLangCode)FSO.Client.GlobalSettings.Default.LanguageCode;
             FSO.Client.GlobalSettings.Default.StartupPath = path;
