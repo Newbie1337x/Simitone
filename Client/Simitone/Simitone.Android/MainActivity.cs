@@ -39,7 +39,7 @@ namespace Simitone.Android
             FSO.Common.FSOEnvironment.EnableNPOTMip = false;
             FSO.Common.FSOEnvironment.TexCompress = false;
             FSO.Common.FSOEnvironment.TexCompressSupport = false;
-            FSO.Common.FSOEnvironment.Enable3D = true;
+            FSO.Common.FSOEnvironment.Enable3D = false;
             FSO.Files.ImageLoader.UseSoftLoad = false;
 
             try
