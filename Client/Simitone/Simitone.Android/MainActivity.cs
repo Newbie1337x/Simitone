@@ -25,15 +25,15 @@ namespace Simitone.Android
 
             string path = global::Android.OS.Environment.ExternalStorageDirectory.AbsolutePath + "/Simitone/";
             
-            FSO.Common.FSOEnvironment.GLVer = 2;
+            FSO.Common.FSOEnvironment.GLVer = 3;
             FSO.Common.FSOEnvironment.ContentDir = "Content/";
-            FSO.Common.FSOEnvironment.GFXContentDir = "Content/iOS/";
+            FSO.Common.FSOEnvironment.GFXContentDir = "Content/Android/";
             FSO.Common.FSOEnvironment.UserDir = path + "/";
             System.IO.Directory.CreateDirectory(FSO.Common.FSOEnvironment.UserDir);
             FSO.Common.FSOEnvironment.Linux = false;
             FSO.Common.FSOEnvironment.DirectX = false;
-            FSO.Common.FSOEnvironment.SoftwareDepth = true;
-            FSO.Common.FSOEnvironment.UseMRT = false;
+            FSO.Common.FSOEnvironment.SoftwareDepth = false;
+            FSO.Common.FSOEnvironment.UseMRT = true;
             FSO.Common.FSOEnvironment.SoftwareKeyboard = true;
             FSO.Common.FSOEnvironment.GameThread = System.Threading.Thread.CurrentThread;
             FSO.Common.FSOEnvironment.EnableNPOTMip = false;

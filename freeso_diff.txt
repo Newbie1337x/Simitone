@@ -1,0 +1,1082 @@
+﻿diff --git a/Other/libs/MSDFData/MSDFData.csproj b/Other/libs/MSDFData/MSDFData.csproj
+index 2607ae95d..cd5b21c57 100644
+--- a/Other/libs/MSDFData/MSDFData.csproj
++++ b/Other/libs/MSDFData/MSDFData.csproj
+@@ -1,7 +1,7 @@
+-´╗┐<Project Sdk="Microsoft.NET.Sdk">
++<Project Sdk="Microsoft.NET.Sdk">
+ 
+   <PropertyGroup>
+-    <TargetFramework>net8.0</TargetFramework>
++    <TargetFrameworks>net9.0;net9.0-android</TargetFrameworks>
+     <RootNamespace>MSDFData</RootNamespace>
+     <AssemblyName>MSDFData</AssemblyName>
+     <FileAlignment>512</FileAlignment>
+@@ -11,8 +11,12 @@
+     <TrimMode>link</TrimMode>
+   </PropertyGroup>
+ 
+-  <ItemGroup>
++  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
+     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.4" />
+   </ItemGroup>
+ 
++  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0-android'">
++    <PackageReference Include="MonoGame.Framework.Android" Version="3.8.4" />
++  </ItemGroup>
++
+ </Project>
+diff --git a/TSOClient/FSO.UI/ContentStrings.cs b/TSOClient/FSO.UI/ContentStrings.cs
+index 5afa8d1b5..67aee70a8 100644
+--- a/TSOClient/FSO.UI/ContentStrings.cs
++++ b/TSOClient/FSO.UI/ContentStrings.cs
+@@ -1,4 +1,4 @@
+-´╗┐using System;
++using System;
+ using System.Collections.Generic;
+ using System.Linq;
+ using System.Text;
+@@ -30,12 +30,13 @@ namespace FSO.Client.GameContent
+                     Load("UIText", Path.Combine(tsodir, langdir));
+                 else
+                     Load("UIText", Path.Combine(tsodir, "english.dir"));
++                    
++                var fsodir = "Content/UI/uitext/";
++                if (Directory.Exists(Path.Combine(fsodir, langdir)))
++                    Load("UIText", Path.Combine(fsodir, langdir));
++                else
++                    Load("UIText", Path.Combine(fsodir, "english.dir"));
+             }
+-            var fsodir = "Content/UI/uitext/";
+-            if (Directory.Exists(Path.Combine(fsodir, langdir)))
+-                Load("UIText", Path.Combine(fsodir, langdir));
+-            else
+-                Load("UIText", Path.Combine(fsodir, "english.dir"));
+         }
+ 
+         public string this[string dir, string table, string id]
+diff --git a/TSOClient/FSO.UI/FSO.UI.csproj b/TSOClient/FSO.UI/FSO.UI.csproj
+index 457229fd6..2058164f9 100644
+--- a/TSOClient/FSO.UI/FSO.UI.csproj
++++ b/TSOClient/FSO.UI/FSO.UI.csproj
+@@ -1,8 +1,8 @@
+-´╗┐<Project Sdk="Microsoft.NET.Sdk">
++<Project Sdk="Microsoft.NET.Sdk">
+ 
+   <PropertyGroup>
+     <OutputType>Library</OutputType>
+-    <TargetFramework>net9.0</TargetFramework>
++    <TargetFrameworks>net9.0;net9.0-android</TargetFrameworks>
+     <ImplicitUsings>enable</ImplicitUsings>
+     <Nullable>disable</Nullable>
+     <RootNamespace>FSO.UI</RootNamespace>
+@@ -29,7 +29,6 @@
+ 
+   <ItemGroup>
+     <PackageReference Include="Mina" Version="2.0.12" />
+-    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.4" />
+     <PackageReference Include="MP3Sharp" Version="1.0.5" />
+     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+     <PackageReference Include="Ninject" Version="3.3.6" />
+@@ -37,6 +36,14 @@
+     <PackageReference Include="System.Resources.Extensions" Version="9.0.0" />
+   </ItemGroup>
+ 
++  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
++    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.4" />
++  </ItemGroup>
++
++  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0-android'">
++    <PackageReference Include="MonoGame.Framework.Android" Version="3.8.4" />
++  </ItemGroup>
++
+   <ItemGroup>
+     <ProjectReference Include="..\..\Other\libs\MSDFData\MSDFData.csproj" />
+     <ProjectReference Include="..\tso.common\FSO.Common.csproj" />
+diff --git a/TSOClient/tso.client/Rendering/City/CityFoliage.cs b/TSOClient/tso.client/Rendering/City/CityFoliage.cs
+index aa310f8ab..fbee9c808 100644
+--- a/TSOClient/tso.client/Rendering/City/CityFoliage.cs
++++ b/TSOClient/tso.client/Rendering/City/CityFoliage.cs
+@@ -1,4 +1,4 @@
+-´╗┐using FSO.Common.Utils;
++using FSO.Common.Utils;
+ using FSO.Files.RC;
+ using Microsoft.Xna.Framework;
+ using Microsoft.Xna.Framework.Graphics;
+@@ -53,7 +53,7 @@ namespace FSO.Client.Rendering.City
+         public Tuple<DGRP3DVert[], int[]> LoadModel(string model)
+         {
+             OBJ obj;
+-            using (var str = File.Open("Content/3D/" + model, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
++            using (var str = Microsoft.Xna.Framework.TitleContainer.OpenStream(("Content/3D/" + model).Replace('\\', '/')))
+             {
+                 obj = new OBJ(str);
+             }
+diff --git a/TSOClient/tso.client/Rendering/City/CityNeighGeom.cs b/TSOClient/tso.client/Rendering/City/CityNeighGeom.cs
+index 1675f7e24..4df23e088 100644
+--- a/TSOClient/tso.client/Rendering/City/CityNeighGeom.cs
++++ b/TSOClient/tso.client/Rendering/City/CityNeighGeom.cs
+@@ -1,4 +1,4 @@
+-´╗┐using FSO.Client.Rendering.City.Graph;
++using FSO.Client.Rendering.City.Graph;
+ using FSO.Client.Rendering.City.Model;
+ using FSO.Client.UI.Framework;
+ using FSO.Client.UI.Panels.Neighborhoods;
+diff --git a/TSOClient/tso.client/Rendering/City/LotThumbContent.cs b/TSOClient/tso.client/Rendering/City/LotThumbContent.cs
+index 87cf5365a..e8449e693 100644
+--- a/TSOClient/tso.client/Rendering/City/LotThumbContent.cs
++++ b/TSOClient/tso.client/Rendering/City/LotThumbContent.cs
+@@ -1,4 +1,4 @@
+-´╗┐using FSO.Client.Controllers;
++using FSO.Client.Controllers;
+ using FSO.Common.Utils;
+ using FSO.Files;
+ using FSO.Files.RC;
+@@ -37,7 +37,7 @@ namespace FSO.Client.Rendering.City
+             Client = new ApiClient(ApiClient.CDNUrl ?? GlobalSettings.Default.GameEntryUrl);
+ 
+             DefaultThumb = TextureUtils.TextureFromFile(GameFacade.GraphicsDevice, GameFacade.GameFilePath("userdata/houses/defaulthouse.bmp"));
+-            using (var strm = File.Open("Content/3D/defaulthouse.fsof", FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
++            using (var strm = Microsoft.Xna.Framework.TitleContainer.OpenStream(("Content/3D/defaulthouse.fsof").Replace('\\', '/')))
+             {
+                 DefaultFSOF = new FSOF();
+                 DefaultFSOF.Read(strm);
+diff --git a/TSOClient/tso.client/UI/Hints/UIHintAlert.cs b/TSOClient/tso.client/UI/Hints/UIHintAlert.cs
+index 404ceee4b..14f80c55f 100644
+--- a/TSOClient/tso.client/UI/Hints/UIHintAlert.cs
++++ b/TSOClient/tso.client/UI/Hints/UIHintAlert.cs
+@@ -1,4 +1,4 @@
+-´╗┐using FSO.Client.UI.Controls;
++using FSO.Client.UI.Controls;
+ using FSO.Client.UI.Framework;
+ using FSO.Files;
+ using Microsoft.Xna.Framework;
+@@ -91,7 +91,7 @@ namespace FSO.Client.UI.Hints
+                         if (hint.Image.Length > 0 && hint.Image[0] == '@')
+                         {
+ 
+-                            using (var strm = File.Open(Content.Content.Get().GetPath("uigraphics/hints/" + hint.Image.Substring(1)), FileMode.Open, FileAccess.Read, FileShare.Read))
++                            using (var strm = Microsoft.Xna.Framework.TitleContainer.OpenStream((Content.Content.Get().Replace('\\', '/')).GetPath("uigraphics/hints/" + hint.Image.Substring(1))))
+                             {
+                                 var tex = ImageLoader.FromStream(GameFacade.GraphicsDevice, strm);
+                                 SetIcon(tex, tex.Width, tex.Height);
+@@ -99,7 +99,7 @@ namespace FSO.Client.UI.Hints
+                         }
+                         else
+                         {
+-                            using (var strm = File.Open("Content/UI/hints/images/" + hint.Image, FileMode.Open, FileAccess.Read, FileShare.Read))
++                            using (var strm = Microsoft.Xna.Framework.TitleContainer.OpenStream(("Content/UI/hints/images/" + hint.Image).Replace('\\', '/')))
+                             {
+                                 var tex = ImageLoader.FromStream(GameFacade.GraphicsDevice, strm);
+                                 SetIcon(tex, tex.Width, tex.Height);
+diff --git a/TSOClient/tso.client/UI/Hints/UIHintWindow.cs b/TSOClient/tso.client/UI/Hints/UIHintWindow.cs
+index 863b0339d..2d8ce97a8 100644
+--- a/TSOClient/tso.client/UI/Hints/UIHintWindow.cs
++++ b/TSOClient/tso.client/UI/Hints/UIHintWindow.cs
+@@ -1,4 +1,4 @@
+-´╗┐using FSO.Client.UI.Controls;
++using FSO.Client.UI.Controls;
+ using FSO.Client.UI.Framework;
+ using FSO.Files;
+ using Microsoft.Xna.Framework;
+@@ -175,7 +175,7 @@ namespace FSO.Client.UI.Hints
+                     if (hint.Image.Length > 0 && hint.Image[0] == '@')
+                     {
+                         
+-                        using (var strm = File.Open(Content.Content.Get().GetPath("uigraphics/hints/" + hint.Image.Substring(1)), FileMode.Open, FileAccess.Read, FileShare.Read))
++                        using (var strm = Microsoft.Xna.Framework.TitleContainer.OpenStream((Content.Content.Get().Replace('\\', '/')).GetPath("uigraphics/hints/" + hint.Image.Substring(1))))
+                         {
+                             var tex = ImageLoader.FromStream(GameFacade.GraphicsDevice, strm);
+                             SetIcon(tex, tex.Width, tex.Height);
+@@ -183,7 +183,7 @@ namespace FSO.Client.UI.Hints
+                     }
+                     else
+                     {
+-                        using (var strm = File.Open("Content/UI/hints/images/" + hint.Image, FileMode.Open, FileAccess.Read, FileShare.Read))
++                        using (var strm = Microsoft.Xna.Framework.TitleContainer.OpenStream(("Content/UI/hints/images/" + hint.Image).Replace('\\', '/')))
+                         {
+                             var tex = ImageLoader.FromStream(GameFacade.GraphicsDevice, strm);
+                             SetIcon(tex, tex.Width, tex.Height);
+diff --git a/TSOClient/tso.client/UI/Panels/UISetupBackground.cs b/TSOClient/tso.client/UI/Panels/UISetupBackground.cs
+index 0e5eac760..e425e55a2 100644
+--- a/TSOClient/tso.client/UI/Panels/UISetupBackground.cs
++++ b/TSOClient/tso.client/UI/Panels/UISetupBackground.cs
+@@ -1,4 +1,4 @@
+-´╗┐using FSO.Client.GameContent;
++using FSO.Client.GameContent;
+ using FSO.Client.UI.Controls;
+ using FSO.Client.UI.Framework;
+ using FSO.Common.Utils;
+@@ -62,12 +62,12 @@ namespace FSO.Client.UI.Panels
+             if (splashes != null && splashes.Length > 0)
+             {
+                 Random rng = new Random();
+-                using (var logostrm = File.Open(splashes[rng.Next(splashes.Length)], FileMode.Open, FileAccess.Read, FileShare.Read))
++                using (var logostrm = Microsoft.Xna.Framework.TitleContainer.OpenStream((splashes[rng.Next(splashes.Length).Replace('\\', '/'))]))
+                     setupTex = ImageLoader.FromStream(GameFacade.GraphicsDevice, logostrm);
+             }
+             else if (File.Exists("Content/setup.png")) //Compatible with the previous version
+             {
+-                using (var logostrm = File.Open("Content/setup.png", FileMode.Open, FileAccess.Read, FileShare.Read))
++                using (var logostrm = Microsoft.Xna.Framework.TitleContainer.OpenStream(("Content/setup.png").Replace('\\', '/')))
+                     setupTex = ImageLoader.FromStream(GameFacade.GraphicsDevice, logostrm);
+             }
+ 
+@@ -80,7 +80,7 @@ namespace FSO.Client.UI.Panels
+             BackgroundCtnr.X = (ScreenWidth - (800 * scale)) / 2;
+ 
+             Texture2D splashSeg;
+-            using (var logostrm = File.Open("Content/Textures/splashSeg.png", FileMode.Open, FileAccess.Read, FileShare.Read))
++            using (var logostrm = Microsoft.Xna.Framework.TitleContainer.OpenStream(("Content/Textures/splashSeg.png").Replace('\\', '/')))
+                 splashSeg = ImageLoader.FromStream(GameFacade.GraphicsDevice, logostrm);
+ 
+             BgEdge = new UIImage(splashSeg).With9Slice(64, 64, 1, 1);
+diff --git a/TSOClient/tso.client/UI/Screens/TSOVersionPatchScreen.cs b/TSOClient/tso.client/UI/Screens/TSOVersionPatchScreen.cs
+index f1477503a..12765d461 100644
+--- a/TSOClient/tso.client/UI/Screens/TSOVersionPatchScreen.cs
++++ b/TSOClient/tso.client/UI/Screens/TSOVersionPatchScreen.cs
+@@ -1,4 +1,4 @@
+-´╗┐using FSO.Client.UI.Controls;
++using FSO.Client.UI.Controls;
+ using FSO.Client.UI.Framework;
+ using FSO.Client.UI.Panels;
+ using FSO.Common;
+@@ -70,7 +70,7 @@ namespace FSO.Client.UI.Screens
+             };
+             GlobalShowDialog(progress, true);
+ 
+-            var file = File.Open("Content/Patch/1239toNI.tsop", FileMode.Open, FileAccess.Read, FileShare.Read);
++            var file = Microsoft.Xna.Framework.TitleContainer.OpenStream(("Content/Patch/1239toNI.tsop").Replace('\\', '/'));
+             TSOp patch = new TSOp(file);
+ 
+             var content = Content.Content.Get();
+diff --git a/TSOClient/tso.common/FSO.Common.csproj b/TSOClient/tso.common/FSO.Common.csproj
+index 08eac88ba..203d92fe8 100644
+--- a/TSOClient/tso.common/FSO.Common.csproj
++++ b/TSOClient/tso.common/FSO.Common.csproj
+@@ -1,7 +1,7 @@
+-´╗┐<Project Sdk="Microsoft.NET.Sdk">
++<Project Sdk="Microsoft.NET.Sdk">
+ 
+   <PropertyGroup>
+-    <TargetFramework>net9.0</TargetFramework>
++    <TargetFrameworks>net9.0;net9.0-android</TargetFrameworks>
+     <ImplicitUsings>enable</ImplicitUsings>
+     <Nullable>disable</Nullable>
+     <IsAotCompatible>True</IsAotCompatible>
+@@ -29,10 +29,17 @@
+ 
+   <ItemGroup>
+     <PackageReference Include="Mina" Version="2.0.12" />
+-    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.4" />
+     <PackageReference Include="MP3Sharp" Version="1.0.5" />
+     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+     <PackageReference Include="Ninject" Version="3.3.6" />
+   </ItemGroup>
+ 
++  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
++    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.4" />
++  </ItemGroup>
++
++  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0-android'">
++    <PackageReference Include="MonoGame.Framework.Android" Version="3.8.4" />
++  </ItemGroup>
++
+ </Project>
+diff --git a/TSOClient/tso.common/Utils/CurLoader.cs b/TSOClient/tso.common/Utils/CurLoader.cs
+index ccc1ea013..40baed34e 100644
+--- a/TSOClient/tso.common/Utils/CurLoader.cs
++++ b/TSOClient/tso.common/Utils/CurLoader.cs
+@@ -1,4 +1,4 @@
+-´╗┐using Microsoft.Xna.Framework;
++using Microsoft.Xna.Framework;
+ using Microsoft.Xna.Framework.Graphics;
+ using Microsoft.Xna.Framework.Input;
+ using System;
+@@ -18,7 +18,7 @@ namespace FSO.Common.Utils
+         {
+             var cur = LoadCursor(gd, stream);
+             Texture2D starTex;
+-            using (var str = File.Open("Content/uigraphics/upgrade_star.png", FileMode.Open, FileAccess.Read, FileShare.Read))
++            using (var str = Microsoft.Xna.Framework.TitleContainer.OpenStream(("Content/uigraphics/upgrade_star.png").Replace('\\', '/')))
+             {
+                 starTex = Texture2D.FromStream(gd, str);
+             }
+diff --git a/TSOClient/tso.content/Codecs/TextureCodec.cs b/TSOClient/tso.content/Codecs/TextureCodec.cs
+index 760e279ad..03cfd947f 100644
+--- a/TSOClient/tso.content/Codecs/TextureCodec.cs
++++ b/TSOClient/tso.content/Codecs/TextureCodec.cs
+@@ -1,4 +1,4 @@
+-´╗┐using FSO.Content.Framework;
++using FSO.Content.Framework;
+ using FSO.Content.Model;
+ using FSO.Common;
+ 
+@@ -48,8 +48,12 @@ namespace FSO.Content.Codecs
+ 
+         public override object GenDecode(System.IO.Stream stream)
+         {
+-            byte[] data = new byte[stream.Length];
+-            stream.Read(data, 0, data.Length);
++            byte[] data;
++            using (var ms = new System.IO.MemoryStream())
++            {
++                stream.CopyTo(ms);
++                data = ms.ToArray();
++            }
+ 
+             if (Mask == false)
+             {
+diff --git a/TSOClient/tso.content/Content.cs b/TSOClient/tso.content/Content.cs
+index 250aca1ac..ea67f4c6b 100644
+--- a/TSOClient/tso.content/Content.cs
++++ b/TSOClient/tso.content/Content.cs
+@@ -1,4 +1,4 @@
+-´╗┐using System.Collections.Generic;
++using System.Collections.Generic;
+ using System.IO;
+ using FSO.Files.FAR3;
+ using Microsoft.Xna.Framework.Graphics;
+@@ -213,14 +213,14 @@ namespace FSO.Content
+                 DataDefinition = new TSODataDefinition();
+                 try
+                 {
+-                    using (var stream = File.Open("Content/FSODataDefinition.dat", FileMode.Open, FileAccess.Read, FileShare.Read))
++                    using (var stream = Microsoft.Xna.Framework.TitleContainer.OpenStream("Content/FSODataDefinition.dat"))
+                     {
+                         DataDefinition.Read(stream);
+                     }
+                 }
+                 catch
+                 {
+-                    using (var stream = File.OpenRead(GetPath("TSOData_datadefinition.dat")))
++                    using (var stream = Microsoft.Xna.Framework.TitleContainer.OpenStream(GetPath("TSOData_datadefinition.dat")))
+                     {
+                         DataDefinition.Read(stream);
+                     }
+@@ -325,16 +325,46 @@ namespace FSO.Content
+             }
+ 
+             var fullPath = dir;
+-            var files = Directory.GetFiles(fullPath);
+-            foreach (var file in files)
++            try
+             {
+-                fileList.Add(file.Substring(baseDir.Length));
+-            }
++                var files = Directory.GetFiles(fullPath);
++                foreach (var file in files)
++                {
++                    fileList.Add(file.Substring(baseDir.Length).Replace('\\', '/'));
++                }
+ 
+-            var dirs = Directory.GetDirectories(fullPath);
+-            foreach (var subDir in dirs)
++                var dirs = Directory.GetDirectories(fullPath);
++                foreach (var subDir in dirs)
++                {
++                    _ScanFiles(subDir + "/", fileList, baseDir);
++                }
++            }
++            catch
+             {
+-                _ScanFiles(subDir, fileList, baseDir);
++#if ANDROID
++                try
++                {
++                    var searchDir = dir.TrimEnd('/');
++                    var items = Android.App.Application.Context.Assets.List(searchDir);
++                    if (items != null && items.Length > 0)
++                    {
++                        foreach (var item in items)
++                        {
++                            string itemPath = searchDir + "/" + item;
++                            var subItems = Android.App.Application.Context.Assets.List(itemPath);
++                            if (subItems != null && subItems.Length > 0)
++                            {
++                                _ScanFiles(itemPath + "/", fileList, baseDir);
++                            }
++                            else
++                            {
++                                fileList.Add((itemPath).Substring(baseDir.Length).Replace('\\', '/'));
++                            }
++                        }
++                    }
++                }
++                catch { }
++#endif
+             }
+         }
+ 
+@@ -374,7 +404,7 @@ namespace FSO.Content
+ 
+             if (path.EndsWith(".bmp") || path.EndsWith(".png") || path.EndsWith(".tga")) path = "uigraphics/" + path;
+ 
+-            return File.OpenRead(GetPath(path));
++            return Microsoft.Xna.Framework.TitleContainer.OpenStream(GetPath(path));
+         }
+ 
+         /** World **/
+@@ -453,3 +483,4 @@ namespace FSO.Content
+         TS1
+     }
+ }
++
+diff --git a/TSOClient/tso.content/FSO.Content.csproj b/TSOClient/tso.content/FSO.Content.csproj
+index e3e094cc1..92e0080d2 100644
+--- a/TSOClient/tso.content/FSO.Content.csproj
++++ b/TSOClient/tso.content/FSO.Content.csproj
+@@ -1,7 +1,7 @@
+-´╗┐<Project Sdk="Microsoft.NET.Sdk">
++<Project Sdk="Microsoft.NET.Sdk">
+ 
+   <PropertyGroup>
+-    <TargetFramework>net9.0</TargetFramework>
++    <TargetFrameworks>net9.0;net9.0-android</TargetFrameworks>
+     <ImplicitUsings>enable</ImplicitUsings>
+     <Nullable>disable</Nullable>
+     <OutputType>Library</OutputType>
+@@ -25,9 +25,16 @@
+ 
+   <ItemGroup>
+     <!-- <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.4" /> -->
++  </ItemGroup>
++
++  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
+     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.4" />
+   </ItemGroup>
+ 
++  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0-android'">
++    <PackageReference Include="MonoGame.Framework.Android" Version="3.8.4" />
++  </ItemGroup>
++
+   <ItemGroup>
+     <ProjectReference Include="..\..\Other\libs\MSDFData\MSDFData.csproj" />
+     <ProjectReference Include="..\tso.common\FSO.Common.csproj" />
+diff --git a/TSOClient/tso.content/Framework/FileProvider.cs b/TSOClient/tso.content/Framework/FileProvider.cs
+index 130261c1f..9aaafb066 100644
+--- a/TSOClient/tso.content/Framework/FileProvider.cs
++++ b/TSOClient/tso.content/Framework/FileProvider.cs
+@@ -1,4 +1,4 @@
+-´╗┐using System.Collections.Generic;
++using System.Collections.Generic;
+ using System.Linq;
+ using FSO.Common.Content;
+ using System.Text.RegularExpressions;
+@@ -109,8 +109,8 @@ namespace FSO.Content.Framework
+ 
+                 if (EntriesByName.ContainsKey(name))
+                 {
+-                    var fullPath = UseContent? ("Content/"+EntriesByName[name]):(UseTS1?Path.Combine(ContentManager.TS1BasePath, EntriesByName[name]):ContentManager.GetPath(EntriesByName[name]));
+-                    using (var reader = File.OpenRead(fullPath))
++                    var fullPath = UseContent ? ("Content/" + EntriesByName[name]) : (UseTS1 ? Path.Combine(ContentManager.TS1BasePath, EntriesByName[name]) : ContentManager.GetPath(EntriesByName[name]));
++                    using (var reader = UseContent ? Microsoft.Xna.Framework.TitleContainer.OpenStream(fullPath) : File.OpenRead(fullPath))
+                     {
+                         T item;
+                         if (Codec == null) item = (T)SmartCodec.Decode(reader, Path.GetExtension(fullPath));
+@@ -129,7 +129,7 @@ namespace FSO.Content.Framework
+             if (EntriesByName.ContainsKey(name))
+             {
+                 var fullPath = UseContent ? ("Content/" + EntriesByName[name]) : (UseTS1 ? Path.Combine(ContentManager.TS1BasePath, EntriesByName[name]) : ContentManager.GetPath(EntriesByName[name]));
+-                using (var reader = File.OpenRead(fullPath))
++                using (var reader = UseContent ? Microsoft.Xna.Framework.TitleContainer.OpenStream(fullPath) : File.OpenRead(fullPath))
+                 {
+                     T item;
+                     if (Codec == null) item = (T)SmartCodec.Decode(reader, Path.GetExtension(fullPath));
+@@ -225,3 +225,4 @@ namespace FSO.Content.Framework
+         }
+     }
+ }
++
+diff --git a/TSOClient/tso.content/RCMeshProvider.cs b/TSOClient/tso.content/RCMeshProvider.cs
+index 8c2003dbd..822a85e1d 100644
+--- a/TSOClient/tso.content/RCMeshProvider.cs
++++ b/TSOClient/tso.content/RCMeshProvider.cs
+@@ -1,4 +1,4 @@
+-´╗┐using FSO.Common;
++using FSO.Common;
+ using FSO.Common.Utils;
+ using FSO.Files;
+ using FSO.Files.Formats.IFF.Chunks;
+@@ -35,8 +35,11 @@ namespace FSO.Content
+             } catch
+             {
+             }
+-            CacheFiles = new HashSet<string>(Directory.GetFiles(dir).Select(x => Path.GetFileName(x).ToLowerInvariant()));
+-            ReplaceFiles = new HashSet<string>(Directory.GetFiles(repldir).Select(x => Path.GetFileName(x).ToLowerInvariant()));
++            try { CacheFiles = new HashSet<string>(Directory.GetFiles(dir).Select(x => Path.GetFileName(x).ToLowerInvariant())); }
++            catch { CacheFiles = new HashSet<string>(); }
++
++            try { ReplaceFiles = new HashSet<string>(Directory.GetFiles(repldir).Select(x => Path.GetFileName(x).ToLowerInvariant())); }
++            catch { ReplaceFiles = new HashSet<string>(); }
+         }
+         public Dictionary<DGRP, DGRP3DMesh> Cache = new Dictionary<DGRP, DGRP3DMesh>();
+         public HashSet<DGRP> IgnoreRCCache = new HashSet<DGRP>();
+@@ -165,10 +168,7 @@ namespace FSO.Content
+                 {
+                     var path = Path.Combine(dir, name);
+ 
+-                    if (File.Exists(path))
+-                    {
+-                        result = new MTEX(File.OpenRead(path));
+-                    }
++                    try { result = new MTEX(Microsoft.Xna.Framework.TitleContainer.OpenStream(path)); } catch { if (File.Exists(path)) result = new MTEX(File.OpenRead(path)); }
+                 }
+                 catch (Exception)
+                 {
+@@ -181,3 +181,4 @@ namespace FSO.Content
+         }
+     }
+ }
++
+diff --git a/TSOClient/tso.content/UIGraphicsProvider.cs b/TSOClient/tso.content/UIGraphicsProvider.cs
+index 8ff51de4d..728d4eef1 100644
+--- a/TSOClient/tso.content/UIGraphicsProvider.cs
++++ b/TSOClient/tso.content/UIGraphicsProvider.cs
+@@ -1,4 +1,4 @@
+-´╗┐using System.Collections.Generic;
++using System.Collections.Generic;
+ using Microsoft.Xna.Framework.Graphics;
+ using FSO.Content.Framework;
+ using FSO.Content.Codecs;
+@@ -72,7 +72,7 @@ namespace FSO.Content
+                 //Non far3 file
+                 if (FilesCache.ContainsKey(id)) { return FilesCache[id]; }
+                 var path = this.ContentManager.GetPath(Files[id]);
+-                using (var stream = File.OpenRead(path)) {
++                using (var stream = Microsoft.Xna.Framework.TitleContainer.OpenStream(path)) {
+                     FilesCache.Add(id, Codec.Decode(stream));
+                     return FilesCache[id];
+                 }
+@@ -90,4 +90,4 @@ namespace FSO.Content
+             return result;
+         }
+     }
+-}
+\ No newline at end of file
++}
+diff --git a/TSOClient/tso.files/FAR1/FAR1Archive.cs b/TSOClient/tso.files/FAR1/FAR1Archive.cs
+index f2d227a02..6862a7b4f 100644
+--- a/TSOClient/tso.files/FAR1/FAR1Archive.cs
++++ b/TSOClient/tso.files/FAR1/FAR1Archive.cs
+@@ -1,4 +1,4 @@
+-´╗┐using System;
++using System;
+ using System.Collections.Generic;
+ using System.Text;
+ using System.IO;
+@@ -41,7 +41,17 @@ namespace FSO.Files.FAR1
+         public FAR1Archive(string Path, bool v1b)
+         {
+             m_Path = Path;
+-            m_Reader = new BinaryReader(File.Open(Path, FileMode.Open, FileAccess.Read, FileShare.Read));
++            System.IO.Stream stream;
++            try
++            {
++                stream = File.Open(Path, FileMode.Open, FileAccess.Read, FileShare.Read);
++            }
++            catch
++            {
++                string assetPath = Path.StartsWith("/") || Path.StartsWith("\\") ? Path.Substring(1) : Path;
++                stream = Microsoft.Xna.Framework.TitleContainer.OpenStream(assetPath);
++            }
++            m_Reader = new BinaryReader(stream);
+ 
+             //Magic number - An 8-byte string (not null-terminated), consisting of the ASCII characters "FAR!byAZ"
+             string Header = Encoding.ASCII.GetString(m_Reader.ReadBytes(8));
+diff --git a/TSOClient/tso.files/FAR3/FAR3Archive.cs b/TSOClient/tso.files/FAR3/FAR3Archive.cs
+index ddb392c7a..a4b7c2170 100644
+--- a/TSOClient/tso.files/FAR3/FAR3Archive.cs
++++ b/TSOClient/tso.files/FAR3/FAR3Archive.cs
+@@ -1,4 +1,4 @@
+-´╗┐using System;
++using System;
+ using System.Collections.Generic;
+ using System.Text;
+ using System.IO;
+@@ -35,54 +35,62 @@ namespace FSO.Files.FAR3
+                 {
+                     m_Reader = new BinaryReader(File.Open(Path, FileMode.Open, FileAccess.Read, FileShare.Read));
+                 }
+-                catch (Exception ex)
++                catch (Exception)
+                 {
+-                    throw new FAR3Exception("Could not open the specified archive - " + Path + "! (FAR3Archive())");
+-                }
++                    try
++                    {
++                        string assetPath = Path.StartsWith("/") || Path.StartsWith("\\") ? Path.Substring(1) : Path;
++                        m_Reader = new BinaryReader(Microsoft.Xna.Framework.TitleContainer.OpenStream(assetPath));
++                    }
++                    catch (Exception ex)
++                    {
++                        throw new FAR3Exception("Could not open the specified archive - " + Path + "! (FAR3Archive())");
++                    }
+ 
+-                string Header = Encoding.ASCII.GetString(m_Reader.ReadBytes(8));
+-                uint Version = m_Reader.ReadUInt32();
++                    string Header = Encoding.ASCII.GetString(m_Reader.ReadBytes(8));
++                    uint Version = m_Reader.ReadUInt32();
+ 
+-                if ((Header != "FAR!byAZ") || (Version != 3))
+-                {
+-                    throw new FAR3Exception("Archive wasn't a valid FAR V.3 archive! (FAR3Archive())");
+-                }
++                    if ((Header != "FAR!byAZ") || (Version != 3))
++                    {
++                        throw new FAR3Exception("Archive wasn't a valid FAR V.3 archive! (FAR3Archive())");
++                    }
+ 
+-                uint ManifestOffset = m_Reader.ReadUInt32();
+-                m_ManifestOffset = ManifestOffset;
++                    uint ManifestOffset = m_Reader.ReadUInt32();
++                    m_ManifestOffset = ManifestOffset;
+ 
+-                m_Reader.BaseStream.Seek(ManifestOffset, SeekOrigin.Begin);
++                    m_Reader.BaseStream.Seek(ManifestOffset, SeekOrigin.Begin);
+ 
+-                uint NumFiles = m_Reader.ReadUInt32();
++                    uint NumFiles = m_Reader.ReadUInt32();
+ 
+-                for (int i = 0; i < NumFiles; i++)
+-                {
+-                    Far3Entry Entry = new Far3Entry();
+-                    Entry.DecompressedFileSize = m_Reader.ReadUInt32();
+-                    byte dummy0 = m_Reader.ReadByte();
+-                    byte dummy1 = m_Reader.ReadByte();
+-                    byte dummy2 = m_Reader.ReadByte();
+-                    Entry.CompressedFileSize = (uint)((dummy0 << 0) | (dummy1 << 8) | (dummy2) << 16);
+-                    Entry.DataType = m_Reader.ReadByte();
+-                    Entry.DataOffset = m_Reader.ReadUInt32();
+-                    //Entry.HasFilename = m_Reader.ReadUInt16();
+-                    Entry.IsCompressed = m_Reader.ReadByte();
+-                    Entry.AccessNumber = m_Reader.ReadByte();
+-                    Entry.FilenameLength = m_Reader.ReadUInt16();
+-                    Entry.TypeID = m_Reader.ReadUInt32();
+-                    Entry.FileID = m_Reader.ReadUInt32();
+-                    Entry.Filename = Encoding.ASCII.GetString(m_Reader.ReadBytes(Entry.FilenameLength));
+-
+-                    if (!m_Entries.ContainsKey(Entry.Filename))
+-                        m_Entries.Add(Entry.Filename, Entry);
+-                    m_EntriesList.Add(Entry);
+-
+-                    m_EntryByID.Add(Entry.FileID, Entry); //isn't this a bad idea? i have a feeling this is a bad idea...
+-                }
++                    for (int i = 0; i < NumFiles; i++)
++                    {
++                        Far3Entry Entry = new Far3Entry();
++                        Entry.DecompressedFileSize = m_Reader.ReadUInt32();
++                        byte dummy0 = m_Reader.ReadByte();
++                        byte dummy1 = m_Reader.ReadByte();
++                        byte dummy2 = m_Reader.ReadByte();
++                        Entry.CompressedFileSize = (uint)((dummy0 << 0) | (dummy1 << 8) | (dummy2) << 16);
++                        Entry.DataType = m_Reader.ReadByte();
++                        Entry.DataOffset = m_Reader.ReadUInt32();
++                        //Entry.HasFilename = m_Reader.ReadUInt16();
++                        Entry.IsCompressed = m_Reader.ReadByte();
++                        Entry.AccessNumber = m_Reader.ReadByte();
++                        Entry.FilenameLength = m_Reader.ReadUInt16();
++                        Entry.TypeID = m_Reader.ReadUInt32();
++                        Entry.FileID = m_Reader.ReadUInt32();
++                        Entry.Filename = Encoding.ASCII.GetString(m_Reader.ReadBytes(Entry.FilenameLength));
++
++                        if (!m_Entries.ContainsKey(Entry.Filename))
++                            m_Entries.Add(Entry.Filename, Entry);
++                        m_EntriesList.Add(Entry);
++
++                        m_EntryByID.Add(Entry.FileID, Entry); //isn't this a bad idea? i have a feeling this is a bad idea...
++                    }
+ 
+-                //Keep the stream open, it helps peformance.
+-                //m_Reader.Close();
+-                isReadingSomething = false;
++                    //Keep the stream open, it helps peformance.
++                    //m_Reader.Close();
++                    isReadingSomething = false;
++                }
+             }
+         }
+ 
+diff --git a/TSOClient/tso.files/FSO.Files.csproj b/TSOClient/tso.files/FSO.Files.csproj
+index fce4e8408..e375d36ed 100644
+--- a/TSOClient/tso.files/FSO.Files.csproj
++++ b/TSOClient/tso.files/FSO.Files.csproj
+@@ -1,8 +1,8 @@
+-´╗┐<Project Sdk="Microsoft.NET.Sdk">
++<Project Sdk="Microsoft.NET.Sdk">
+ 
+   <PropertyGroup>
+     <OutputType>Library</OutputType>
+-    <TargetFramework>net9.0</TargetFramework>
++    <TargetFrameworks>net9.0;net9.0-android</TargetFrameworks>
+     <ImplicitUsings>enable</ImplicitUsings>
+     <Nullable>disable</Nullable>
+     <RootNamespace>FSO.Files</RootNamespace>
+@@ -29,13 +29,20 @@
+ 
+   <ItemGroup>
+     <PackageReference Include="DeltaQ" Version="2.1.0" />
+-    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.4" />
+     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+     <PackageReference Include="Ninject" Version="3.3.6" />
+     <PackageReference Include="System.Resources.Extensions" Version="8.0.0" />
+     <PackageReference Include="xxHashSharp" Version="1.0.0" />
+   </ItemGroup>
+ 
++  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
++    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.4" />
++  </ItemGroup>
++
++  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0-android'">
++    <PackageReference Include="MonoGame.Framework.Android" Version="3.8.4" />
++  </ItemGroup>
++
+   <ItemGroup>
+     <ProjectReference Include="..\..\Other\libs\TargaImagePCL\TargaImagePCL.csproj" />
+     <ProjectReference Include="..\tso.common\FSO.Common.csproj" />
+diff --git a/TSOClient/tso.files/ImageLoader.cs b/TSOClient/tso.files/ImageLoader.cs
+index 3dddf3363..77e79f61b 100644
+--- a/TSOClient/tso.files/ImageLoader.cs
++++ b/TSOClient/tso.files/ImageLoader.cs
+@@ -1,4 +1,4 @@
+-´╗┐using FSO.Common.Utils;
++using FSO.Common.Utils;
+ using Microsoft.Xna.Framework;
+ using Microsoft.Xna.Framework.Graphics;
+ using System.Runtime.InteropServices;
+diff --git a/TSOClient/tso.simantics/FSO.SimAntics.csproj b/TSOClient/tso.simantics/FSO.SimAntics.csproj
+index 5bd12951c..890b62c41 100644
+--- a/TSOClient/tso.simantics/FSO.SimAntics.csproj
++++ b/TSOClient/tso.simantics/FSO.SimAntics.csproj
+@@ -1,7 +1,7 @@
+-´╗┐<Project Sdk="Microsoft.NET.Sdk">
++<Project Sdk="Microsoft.NET.Sdk">
+ 
+   <PropertyGroup>
+-    <TargetFramework>net9.0</TargetFramework>
++    <TargetFrameworks>net9.0;net9.0-android</TargetFrameworks>
+     <ImplicitUsings>enable</ImplicitUsings>
+     <Nullable>disable</Nullable>
+     <OutputType>Library</OutputType>
+@@ -25,9 +25,16 @@
+ 
+   <ItemGroup>
+     <PackageReference Include="FreeSO.HandEvaluator" Version="1.2.0" />
++  </ItemGroup>
++
++  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
+     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.4" />
+   </ItemGroup>
+ 
++  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0-android'">
++    <PackageReference Include="MonoGame.Framework.Android" Version="3.8.4" />
++  </ItemGroup>
++
+   <ItemGroup>
+     <ProjectReference Include="..\tso.files\FSO.Files.csproj" />
+     <ProjectReference Include="..\tso.sound\FSO.HIT.csproj" />
+diff --git a/TSOClient/tso.sound/FSO.HIT.csproj b/TSOClient/tso.sound/FSO.HIT.csproj
+index 4d35306e9..3ee360829 100644
+--- a/TSOClient/tso.sound/FSO.HIT.csproj
++++ b/TSOClient/tso.sound/FSO.HIT.csproj
+@@ -1,8 +1,8 @@
+-´╗┐<Project Sdk="Microsoft.NET.Sdk">
++<Project Sdk="Microsoft.NET.Sdk">
+ 
+   <PropertyGroup>
+     <OutputType>Library</OutputType>
+-    <TargetFramework>net9.0</TargetFramework>
++    <TargetFrameworks>net9.0;net9.0-android</TargetFrameworks>
+     <ImplicitUsings>enable</ImplicitUsings>
+     <Nullable>disable</Nullable>
+     <RootNamespace>FSO.HIT</RootNamespace>
+@@ -19,10 +19,14 @@
+     <IsAotCompatible>True</IsAotCompatible>
+   </PropertyGroup>
+ 
+-  <ItemGroup>
++  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
+     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.4" />
+   </ItemGroup>
+ 
++  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0-android'">
++    <PackageReference Include="MonoGame.Framework.Android" Version="3.8.4" />
++  </ItemGroup>
++
+   <ItemGroup>
+     <ProjectReference Include="..\tso.content\FSO.Content.csproj" />
+     <ProjectReference Include="..\tso.files\FSO.Files.csproj" />
+diff --git a/TSOClient/tso.vitaboy.engine/FSO.Vitaboy.Engine.csproj b/TSOClient/tso.vitaboy.engine/FSO.Vitaboy.Engine.csproj
+index b49abe747..6050c9d75 100644
+--- a/TSOClient/tso.vitaboy.engine/FSO.Vitaboy.Engine.csproj
++++ b/TSOClient/tso.vitaboy.engine/FSO.Vitaboy.Engine.csproj
+@@ -1,7 +1,7 @@
+-´╗┐<Project Sdk="Microsoft.NET.Sdk">
++<Project Sdk="Microsoft.NET.Sdk">
+ 
+   <PropertyGroup>
+-    <TargetFramework>net9.0</TargetFramework>
++    <TargetFrameworks>net9.0;net9.0-android</TargetFrameworks>
+     <ImplicitUsings>enable</ImplicitUsings>
+     <Nullable>disable</Nullable>
+     <OutputType>Library</OutputType>
+@@ -19,10 +19,14 @@
+     <IsAotCompatible>True</IsAotCompatible>
+   </PropertyGroup>
+ 
+-  <ItemGroup>
++  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
+     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.4" />
+   </ItemGroup>
+ 
++  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0-android'">
++    <PackageReference Include="MonoGame.Framework.Android" Version="3.8.4" />
++  </ItemGroup>
++
+   <ItemGroup>
+     <ProjectReference Include="..\tso.common\FSO.Common.csproj" />
+     <ProjectReference Include="..\tso.content\FSO.Content.csproj" />
+diff --git a/TSOClient/tso.vitaboy.model/FSO.Vitaboy.csproj b/TSOClient/tso.vitaboy.model/FSO.Vitaboy.csproj
+index fea87c648..015574993 100644
+--- a/TSOClient/tso.vitaboy.model/FSO.Vitaboy.csproj
++++ b/TSOClient/tso.vitaboy.model/FSO.Vitaboy.csproj
+@@ -1,7 +1,7 @@
+-´╗┐<Project Sdk="Microsoft.NET.Sdk">
++<Project Sdk="Microsoft.NET.Sdk">
+ 
+   <PropertyGroup>
+-    <TargetFramework>net9.0</TargetFramework>
++    <TargetFrameworks>net9.0;net9.0-android</TargetFrameworks>
+     <ImplicitUsings>enable</ImplicitUsings>
+     <Nullable>disable</Nullable>
+     <OutputType>Library</OutputType>
+@@ -19,10 +19,14 @@
+     <IsAotCompatible>True</IsAotCompatible>
+   </PropertyGroup>
+ 
+-  <ItemGroup>
++  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
+     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.4" />
+   </ItemGroup>
+ 
++  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0-android'">
++    <PackageReference Include="MonoGame.Framework.Android" Version="3.8.4" />
++  </ItemGroup>
++
+   <ItemGroup>
+     <ProjectReference Include="..\tso.common\FSO.Common.csproj" />
+     <ProjectReference Include="..\tso.files\FSO.Files.csproj" />
+diff --git a/TSOClient/tso.world/Components/3DFloorGeometry.cs b/TSOClient/tso.world/Components/3DFloorGeometry.cs
+index fbb1e4e95..f60bd77a9 100644
+--- a/TSOClient/tso.world/Components/3DFloorGeometry.cs
++++ b/TSOClient/tso.world/Components/3DFloorGeometry.cs
+@@ -1,4 +1,4 @@
+-´╗┐using FSO.Common;
++using FSO.Common;
+ using FSO.Common.Utils;
+ using FSO.LotView.Components.Geometry;
+ using FSO.LotView.Components.Model;
+@@ -54,10 +54,10 @@ namespace FSO.LotView.Components
+ 
+             for (int i=0; i<16; i++)
+             {
+-                using (var file = System.IO.File.Open($"Content/Textures/{folder}/diffuse/pool{i}.png", System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.Read)) {
++                using (var file = Microsoft.Xna.Framework.TitleContainer.OpenStream(($"Content/Textures/{folder}/diffuse/pool{i}.png").Replace('\\', '/'))) {
+                     PoolReplace[i] = Files.ImageLoader.FromStream(gd, file);
+                 }
+-                using (var file = System.IO.File.Open($"Content/Textures/{folder}/parallax/pool{i}.png", System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.Read))
++                using (var file = Microsoft.Xna.Framework.TitleContainer.OpenStream(($"Content/Textures/{folder}/parallax/pool{i}.png").Replace('\\', '/')))
+                 {
+                     PoolReplaceParallax[i] = Files.ImageLoader.FromStream(gd, file);
+                 }
+diff --git a/TSOClient/tso.world/Components/AbstractSkyDome.cs b/TSOClient/tso.world/Components/AbstractSkyDome.cs
+index aff4844d0..9ab29956c 100644
+--- a/TSOClient/tso.world/Components/AbstractSkyDome.cs
++++ b/TSOClient/tso.world/Components/AbstractSkyDome.cs
+@@ -1,4 +1,4 @@
+-´╗┐using FSO.Common;
++using FSO.Common;
+ using FSO.Common.Model;
+ using FSO.Common.Rendering;
+ using FSO.Common.Utils;
+@@ -49,7 +49,7 @@ namespace FSO.LotView.Components
+ 
+             if (!IsFinal && needsFinal)
+             {
+-                using (var file = File.OpenRead(Path.Combine(FSOEnvironment.ContentDir, FinalSkyCol)))
++                using (var file = Microsoft.Xna.Framework.TitleContainer.OpenStream((Path.Combine(FSOEnvironment.ContentDir, FinalSkyCol).Replace('\\', '/'))))
+                 {
+                     GradTex = ImageLoader.FromStream(GD, file);
+                 };
+@@ -62,7 +62,7 @@ namespace FSO.LotView.Components
+         {
+             try
+             {
+-                using (var file = File.OpenRead(Path.Combine(FSOEnvironment.ContentDir, path)))
++                using (var file = Microsoft.Xna.Framework.TitleContainer.OpenStream((Path.Combine(FSOEnvironment.ContentDir, path).Replace('\\', '/'))))
+                 {
+                     GradTex = ImageLoader.FromStream(GD, file);
+                 };
+diff --git a/TSOClient/tso.world/Components/Geometry/Modelled3DFloor.cs b/TSOClient/tso.world/Components/Geometry/Modelled3DFloor.cs
+index 455cd94ea..5e137c10b 100644
+--- a/TSOClient/tso.world/Components/Geometry/Modelled3DFloor.cs
++++ b/TSOClient/tso.world/Components/Geometry/Modelled3DFloor.cs
+@@ -1,4 +1,4 @@
+-´╗┐using FSO.LotView.Model;
++using FSO.LotView.Model;
+ using FSO.LotView.Utils;
+ using Microsoft.Xna.Framework.Graphics;
+ using System;
+diff --git a/TSOClient/tso.world/Components/Geometry/Modelled3DPool.cs b/TSOClient/tso.world/Components/Geometry/Modelled3DPool.cs
+index 52d22417d..109662b34 100644
+--- a/TSOClient/tso.world/Components/Geometry/Modelled3DPool.cs
++++ b/TSOClient/tso.world/Components/Geometry/Modelled3DPool.cs
+@@ -1,4 +1,4 @@
+-´╗┐using FSO.Files.RC;
++using FSO.Files.RC;
+ using FSO.LotView.Model;
+ using FSO.LotView.Utils;
+ using Microsoft.Xna.Framework;
+@@ -38,7 +38,7 @@ namespace FSO.LotView.Components.Geometry
+             PoolTiles = new Modelled3DFloorTile[16];
+             for (int i=0; i<16; i++)
+             {
+-                using (var file = File.Open($"Content/3D/floor/pool_hq_{i}.obj", FileMode.Open, FileAccess.Read, FileShare.Read))
++                using (var file = Microsoft.Xna.Framework.TitleContainer.OpenStream(($"Content/3D/floor/pool_hq_{i}.obj").Replace('\\', '/')))
+                 {
+                     var obj = new OBJ(file);
+                     PoolTiles[i] = new Modelled3DFloorTile(obj, "pool.png");
+@@ -48,7 +48,7 @@ namespace FSO.LotView.Components.Geometry
+             CornerTiles = new Modelled3DFloorTile[4];
+             for (int i = 0; i < 4; i++)
+             {
+-                using (var file = File.Open($"Content/3D/floor/poolcorner_hq_{i}.obj", FileMode.Open, FileAccess.Read, FileShare.Read))
++                using (var file = Microsoft.Xna.Framework.TitleContainer.OpenStream(($"Content/3D/floor/poolcorner_hq_{i}.obj").Replace('\\', '/')))
+                 {
+                     var obj = new OBJ(file);
+                     CornerTiles[i] = new Modelled3DFloorTile(obj, "pool.png");
+diff --git a/TSOClient/tso.world/Components/ParticleComponent.cs b/TSOClient/tso.world/Components/ParticleComponent.cs
+index 87990c1d9..c3d147d67 100644
+--- a/TSOClient/tso.world/Components/ParticleComponent.cs
++++ b/TSOClient/tso.world/Components/ParticleComponent.cs
+@@ -1,4 +1,4 @@
+-´╗┐using System;
++using System;
+ using System.Collections.Generic;
+ using Microsoft.Xna.Framework.Graphics;
+ using Microsoft.Xna.Framework;
+@@ -67,7 +67,7 @@ namespace FSO.LotView.Components
+             if (Indices != null) Indices.Dispose();
+             if (Mode == ParticleType.SNOW)
+             {
+-                using (var file = File.OpenRead(Path.Combine(FSOEnvironment.ContentDir, "Textures/snowflake.png")))
++                using (var file = Microsoft.Xna.Framework.TitleContainer.OpenStream((Path.Combine(FSOEnvironment.ContentDir, "Textures/snowflake.png").Replace('\\', '/'))))
+                     Tex = ImageLoader.FromStream(gd, file);
+             }
+             var verts = new List<ParticleVertex>();
+diff --git a/TSOClient/tso.world/Components/RoofComponent.cs b/TSOClient/tso.world/Components/RoofComponent.cs
+index 4c0df42b0..a6eee8bc4 100644
+--- a/TSOClient/tso.world/Components/RoofComponent.cs
++++ b/TSOClient/tso.world/Components/RoofComponent.cs
+@@ -1,4 +1,4 @@
+-´╗┐using FSO.Common.Utils;
++using FSO.Common.Utils;
+ using FSO.Files;
+ using FSO.LotView.Effects;
+ using FSO.LotView.LMap;
+@@ -69,7 +69,7 @@ namespace FSO.LotView.Components
+                 var path = $"Content/Textures/roof/{searchName}.png";
+                 if (File.Exists(path))
+                 {
+-                    using (var strm = File.OpenRead(path))
++                    using (var strm = Microsoft.Xna.Framework.TitleContainer.OpenStream((path).Replace('\\', '/')))
+                     {
+                         Texture = Texture2D.FromStream(device, strm);
+                     }
+@@ -90,7 +90,7 @@ namespace FSO.LotView.Components
+             NormalMap = null;
+             try
+             {
+-                using (var strm = File.OpenRead($"Content/Textures/roof/{searchName}_h.png"))
++                using (var strm = Microsoft.Xna.Framework.TitleContainer.OpenStream(($"Content/Textures/roof/{searchName}_h.png").Replace('\\', '/')))
+                 {
+                     ParallaxTexture = Texture2D.FromStream(device, strm);
+                 }
+diff --git a/TSOClient/tso.world/Components/SM64Component.cs b/TSOClient/tso.world/Components/SM64Component.cs
+index b8d979f8b..58d649a65 100644
+--- a/TSOClient/tso.world/Components/SM64Component.cs
++++ b/TSOClient/tso.world/Components/SM64Component.cs
+@@ -1,4 +1,4 @@
+-´╗┐using System;
++using System;
+ using System.Collections.Generic;
+ using System.IO;
+ using System.IO.Compression;
+@@ -438,10 +438,10 @@ namespace FSO.LotView.Components
+                 Init(false);
+             }
+ 
+-            if (gamepad.Buttons.B == ButtonState.Pressed) controllerState.ButtonDown |= Button.A_BUTTON;
+-            if (gamepad.Buttons.A == ButtonState.Pressed) controllerState.ButtonDown |= Button.B_BUTTON;
+-            if (gamepad.Buttons.RightShoulder == ButtonState.Pressed) controllerState.ButtonDown |= Button.Z_TRIG;
+-            if (gamepad.Buttons.LeftShoulder == ButtonState.Pressed) controllerState.ButtonDown |= Button.Z_TRIG;
++            if (gamepad.Buttons.B == ButtonState.Pressed) controllerState.ButtonDown |= global::Mario.Controller.Button.A_BUTTON;
++            if (gamepad.Buttons.A == ButtonState.Pressed) controllerState.ButtonDown |= global::Mario.Controller.Button.B_BUTTON;
++            if (gamepad.Buttons.RightShoulder == ButtonState.Pressed) controllerState.ButtonDown |= global::Mario.Controller.Button.Z_TRIG;
++            if (gamepad.Buttons.LeftShoulder == ButtonState.Pressed) controllerState.ButtonDown |= global::Mario.Controller.Button.Z_TRIG;
+ 
+             controllerState.StickX = gamepad.ThumbSticks.Left.X * 64;
+             controllerState.StickY = gamepad.ThumbSticks.Left.Y * 64;
+diff --git a/TSOClient/tso.world/FSO.LotView.csproj b/TSOClient/tso.world/FSO.LotView.csproj
+index 3702b8ceb..4714b61df 100644
+--- a/TSOClient/tso.world/FSO.LotView.csproj
++++ b/TSOClient/tso.world/FSO.LotView.csproj
+@@ -1,7 +1,7 @@
+-´╗┐<Project Sdk="Microsoft.NET.Sdk">
++<Project Sdk="Microsoft.NET.Sdk">
+ 
+   <PropertyGroup>
+-    <TargetFramework>net9.0</TargetFramework>
++    <TargetFrameworks>net9.0;net9.0-android</TargetFrameworks>
+     <ImplicitUsings>enable</ImplicitUsings>
+     <Nullable>disable</Nullable>
+     <OutputType>Library</OutputType>
+@@ -19,10 +19,14 @@
+     <IsAotCompatible>True</IsAotCompatible>
+   </PropertyGroup>
+ 
+-  <ItemGroup>
++  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
+     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.4" />
+   </ItemGroup>
+ 
++  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0-android'">
++    <PackageReference Include="MonoGame.Framework.Android" Version="3.8.4" />
++  </ItemGroup>
++
+   <ItemGroup>
+     <ProjectReference Include="..\tso.common\FSO.Common.csproj" />
+     <ProjectReference Include="..\tso.content\FSO.Content.csproj" />
+diff --git a/TSOClient/tso.world/RC/WallComponentRC.cs b/TSOClient/tso.world/RC/WallComponentRC.cs
+index d559c3749..c26c2af3e 100644
+--- a/TSOClient/tso.world/RC/WallComponentRC.cs
++++ b/TSOClient/tso.world/RC/WallComponentRC.cs
+@@ -1,4 +1,4 @@
+-´╗┐using FSO.Content.Model;
++using FSO.Content.Model;
+ using FSO.LotView.Effects;
+ using FSO.LotView.LMap;
+ using FSO.LotView.Model;
+@@ -458,8 +458,10 @@ namespace FSO.LotView.RC
+         {
+             GVerts = new VertexBuffer(gd, typeof(WallVertexRC), Verts.Count, BufferUsage.None);
+             GVerts.SetData(Verts.ToArray());
+-            GIndices = new IndexBuffer(gd, IndexElementSize.ThirtyTwoBits, Indices.Count, BufferUsage.None);
+-            GIndices.SetData(Indices.ToArray());
++            GIndices = new IndexBuffer(gd, IndexElementSize.SixteenBits, Indices.Count, BufferUsage.None);
++            short[] sInd = new short[Indices.Count];
++            for (int i = 0; i < Indices.Count; i++) sInd[i] = (short)Indices[i];
++            GIndices.SetData(sInd);
+ 
+             PrimCount = Indices.Count / 3;
+ 
