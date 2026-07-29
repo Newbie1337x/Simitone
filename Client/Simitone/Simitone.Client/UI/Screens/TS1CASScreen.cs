@@ -1,4 +1,4 @@
-﻿using FSO.Client;
+using FSO.Client;
 using FSO.Client.UI.Framework;
 using FSO.Common;
 using FSO.Common.Utils;
@@ -964,7 +964,7 @@ namespace Simitone.Client.UI.Screens
             vm.ListenBHAVChanges();
             vm.Init();
 
-            using (var file = new BinaryReader(File.OpenRead(Path.Combine(FSOEnvironment.ContentDir, "cas.fsov"))))
+            using (var file = new BinaryReader(Microsoft.Xna.Framework.TitleContainer.OpenStream(Path.Combine(FSOEnvironment.ContentDir, "cas.fsov").Replace('\\', '/'))))
             {
                 var marshal = new FSO.SimAntics.Marshals.VMMarshal();
                 marshal.Deserialize(file);
