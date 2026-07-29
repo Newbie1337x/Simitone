@@ -39,6 +39,7 @@ namespace Simitone.Android
             FSO.Common.FSOEnvironment.EnableNPOTMip = false;
             FSO.Common.FSOEnvironment.TexCompress = false;
             FSO.Common.FSOEnvironment.TexCompressSupport = false;
+            FSO.Common.FSOEnvironment.Enable3D = true;
             FSO.Files.ImageLoader.UseSoftLoad = false;
 
             if (FSO.Client.GlobalSettings.Default.LanguageCode == 0) FSO.Client.GlobalSettings.Default.LanguageCode = 1;
