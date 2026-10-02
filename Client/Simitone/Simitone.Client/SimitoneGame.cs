@@ -95,10 +95,19 @@ namespace Simitone.Client
         /// related content.  Calling base.Initialize will enumerate through any components
         /// and initialize them as well.
         /// </summary>
+        public static float MobileLogicalHeight = 600f;
+
         protected override void Initialize()
         {
 
             var settings = GlobalSettings.Default;
+            if (FSOEnvironment.SoftwareKeyboard && FSOEnvironment.DPIScaleFactor == 1f)
+            {
+                //mobile: the UI is laid out in logical pixels (GraphicsWidth x GraphicsHeight) and scaled up by DPIScaleFactor.
+                //pick a scale that gives a logical UI roughly MobileLogicalHeight tall, whatever the screen resolution is.
+                FSOEnvironment.DPIScaleFactor = Math.Max(1f, GraphicsDevice.Viewport.Height / MobileLogicalHeight);
+                Console.WriteLine("UI_SCALE viewport=" + GraphicsDevice.Viewport.Width + "x" + GraphicsDevice.Viewport.Height + " dpiScale=" + FSOEnvironment.DPIScaleFactor);
+            }
             if (FSOEnvironment.DPIScaleFactor != 1)
             {
                 settings.GraphicsWidth = (int)(GraphicsDevice.Viewport.Width / FSOEnvironment.DPIScaleFactor);
@@ -309,18 +318,30 @@ namespace Simitone.Client
             try {
                 base.Update(gameTime);
             } catch (Exception e) {
-                System.IO.File.WriteAllText(System.IO.Path.Combine(FSOEnvironment.UserDir, "crash.txt"), e.ToString());
+                Console.WriteLine("GAME_CRASH_UPDATE " + e.ToString());
+                try { System.IO.File.WriteAllText(System.IO.Path.Combine(FSOEnvironment.UserDir, "crash.txt"), e.ToString()); } catch { }
                 throw;
             }
             GameThread.UpdateExecuting = false;
         }
 
+        private int fpsFrames;
+        private System.Diagnostics.Stopwatch fpsWatch = System.Diagnostics.Stopwatch.StartNew();
+
         protected override void Draw(GameTime gameTime)
         {
+            fpsFrames++;
+            if (fpsWatch.ElapsedMilliseconds >= 2000)
+            {
+                Console.WriteLine("FPS " + (fpsFrames * 1000f / fpsWatch.ElapsedMilliseconds).ToString("0.0") + " lighting=" + WorldConfig.Current.LightingMode);
+                fpsFrames = 0;
+                fpsWatch.Restart();
+            }
             try {
                 base.Draw(gameTime);
             } catch (Exception e) {
-                System.IO.File.WriteAllText(System.IO.Path.Combine(FSOEnvironment.UserDir, "crash.txt"), e.ToString());
+                Console.WriteLine("GAME_CRASH_DRAW " + e.ToString());
+                try { System.IO.File.WriteAllText(System.IO.Path.Combine(FSOEnvironment.UserDir, "crash.txt"), e.ToString()); } catch { }
                 throw;
             }
         }

@@ -12,6 +12,8 @@ namespace Simitone.Android
         AlwaysRetainTaskState = true,
         LaunchMode = LaunchMode.SingleInstance,
         ScreenOrientation = ScreenOrientation.UserLandscape,
+        MaxAspectRatio = 4.0f, //without this MIUI letterboxes the window on tall phones, and touch/draw origins stop matching
+        ResizeableActivity = true,
         ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden | ConfigChanges.ScreenSize
     )]
     public class MainActivity : Microsoft.Xna.Framework.AndroidGameActivity
@@ -19,9 +21,30 @@ namespace Simitone.Android
         private SimitoneGame _game;
         private View _view;
 
+        private void GoImmersive()
+        {
+            try
+            {
+                if (Build.VERSION.SdkInt >= BuildVersionCodes.P)
+                    Window.Attributes.LayoutInDisplayCutoutMode = LayoutInDisplayCutoutMode.ShortEdges;
+                Window.AddFlags(WindowManagerFlags.Fullscreen | WindowManagerFlags.KeepScreenOn);
+                Window.DecorView.SystemUiFlags = (SystemUiFlags)(
+                    (int)SystemUiFlags.ImmersiveSticky | (int)SystemUiFlags.HideNavigation | (int)SystemUiFlags.Fullscreen |
+                    (int)SystemUiFlags.LayoutStable | (int)SystemUiFlags.LayoutHideNavigation | (int)SystemUiFlags.LayoutFullscreen);
+            }
+            catch { }
+        }
+
+        public override void OnWindowFocusChanged(bool hasFocus)
+        {
+            base.OnWindowFocusChanged(hasFocus);
+            if (hasFocus) GoImmersive();
+        }
+
         protected override void OnCreate(Bundle bundle)
         {
             base.OnCreate(bundle);
+            GoImmersive();
 
             string path = global::Android.OS.Environment.ExternalStorageDirectory.AbsolutePath + "/Simitone/";
             
@@ -41,6 +64,8 @@ namespace Simitone.Android
             FSO.Common.FSOEnvironment.TexCompressSupport = false;
             FSO.Common.FSOEnvironment.Enable3D = false;
             FSO.Files.ImageLoader.UseSoftLoad = false;
+            // GLES has min/max blending, but MonoGame 3.8.4 refuses BlendFunction.Min/Max there; advanced lighting needs them.
+            FSO.Common.Utils.GLBlendEmulation.Enabled = true;
 
             try
             {
@@ -56,6 +81,16 @@ namespace Simitone.Android
             FSO.Client.GlobalSettings.Default.TS1HybridPath = path;
             FSO.Client.GlobalSettings.Default.ClientVersion = "0";
             FSO.Client.GlobalSettings.Default.TargetRefreshRate = 60;
+            //0 = simple ambient light (no shadows, cheapest, looks cleanest on Android), 1-3 = advanced lighting (Windows uses 3).
+            //Advanced lighting works (see ANDROID_PORT_NOTES.md) but its shadows still look off, so it is opt-in via lightmode.txt below.
+            FSO.Client.GlobalSettings.Default.LightingMode = 0;
+            try
+            {
+                //debug aid: put a number 0-3 in /sdcard/Simitone/lightmode.txt to override the lighting mode without rebuilding
+                var lm = System.IO.Path.Combine(path, "lightmode.txt");
+                if (System.IO.File.Exists(lm)) FSO.Client.GlobalSettings.Default.LightingMode = int.Parse(System.IO.File.ReadAllText(lm).Trim());
+            }
+            catch { }
             
             FSO.Files.ImageLoaderHelpers.BitmapFunction = BitmapReader;
 
