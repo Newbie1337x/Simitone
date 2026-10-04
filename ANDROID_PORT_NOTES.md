@@ -151,3 +151,5 @@ First bench (tutorial lot, RenderScale 2.03, 6 camera drags): p50 17 ms, p95 ~25
 - `refresh.txt` (60/90/120): frame rate target + `PreferredRefreshRate`; default 60 (not measured at 90/120).
 - TimeOfDayStep 0.0015 (was 0.004): finer light steps so the floor does not visibly pulse when the light changes while the camera moves.
 - Known: the wall mirror shows colored dots (they are in the original sprite art, a stippled reflection placeholder); not changed.
+
+- Silhouette smoothing (2DWorldBatchiOS.fx): `samplePixel()` / `maskAlpha()` use the filtered alpha (smooth edges, no stair steps) and only force opacity along the outer 1.5 texel ring of each sprite (where the pieces of one object touch). Needs `pixelTexSize`, set by `WorldBatchEffect.pixelTexture`. Remaining shimmer when the camera moves comes from linear sampling at non-integer scales (the camera moves in whole world pixels); inherent to scaling pixel art, reduce with supersampling if needed.
