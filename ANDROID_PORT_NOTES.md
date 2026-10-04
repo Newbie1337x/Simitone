@@ -153,3 +153,5 @@ First bench (tutorial lot, RenderScale 2.03, 6 camera drags): p50 17 ms, p95 ~25
 - Known: the wall mirror shows colored dots (they are in the original sprite art, a stippled reflection placeholder); not changed.
 
 - Silhouette smoothing (2DWorldBatchiOS.fx): `samplePixel()` / `maskAlpha()` use the filtered alpha (smooth edges, no stair steps) and only force opacity along the outer 1.5 texel ring of each sprite (where the pieces of one object touch). Needs `pixelTexSize`, set by `WorldBatchEffect.pixelTexture`. Remaining shimmer when the camera moves comes from linear sampling at non-integer scales (the camera moves in whole world pixels); inherent to scaling pixel art, reduce with supersampling if needed.
+
+- FIX (aliasing regression): a second sampler (`pixelPointSampler`/`maskPointSampler`) on the same texture made the linear sampler behave as POINT (texture-unit filter state is shared, last wins) => stair steps on all silhouettes. Removed; the nearest texel is read through the same linear sampler at the texel center (`(floor(uv*size)+0.5)/size`). Rule: never add a second sampler for the same texture in these shaders.
