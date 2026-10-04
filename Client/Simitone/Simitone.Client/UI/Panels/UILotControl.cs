@@ -1,4 +1,4 @@
-﻿/*
+/*
 This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 If a copy of the MPL was not distributed with this file, You can obtain one at
 http://mozilla.org/MPL/2.0/.
@@ -90,7 +90,9 @@ namespace Simitone.Client.UI.Panels
 
         //1 = near, 0.5 = med, 0.25 = far
         //"target" because we rescale the game target to fit this zoom level.
-        public float TargetZoom = 1; 
+        public float TargetZoom = 1;
+        /// <summary>Smallest zoom in the full resolution mode (the old "far" level, 0.25, glitches when drawn by scaling the view).</summary>
+        public const float HighResMinZoom = 0.5f;
 
         // NOTE: Blocking dialog system assumes that nothing goes wrong with data transmission (which it shouldn't, because we're using TCP)
         // and that the code actually blocks further dialogs from appearing while waiting for a response.
@@ -415,10 +417,29 @@ namespace Simitone.Client.UI.Panels
                 CustomControl.Modifiers &= ~mod;
         }
 
-        public static bool TapDiagnostics = true; //debug: logs how a tap maps to tiles/objects (TAP_PICK)
+        /// <summary>
+        /// Maps a point in physical screen pixels to the pixel of the world render it shows when the world bitmap is enlarged (zoom in):
+        /// the enlargement is around the center of the screen.
+        /// </summary>
+        public static Vector2 ZoomCorrected(FSO.LotView.World world, Vector2 physical)
+        {
+            var vp = GameFacade.GraphicsDevice.Viewport;
+            var mid = new Vector2(vp.Width / 2f, vp.Height / 2f);
+            return (physical - mid) / world.BackbufferScale + mid;
+        }
+
+        public static short ObjectAt(FSO.LotView.World world, float x, float y)
+        {
+            var p = ZoomCorrected(world, new Vector2(x, y)) / FSO.Common.Utils.PPXDepthEngine.EffectiveScale;
+            return world.GetObjectIDAtScreenPos((int)p.X, (int)p.Y, GameFacade.GraphicsDevice);
+        }
+        public static bool TapDiagnostics = false; //debug: logs how a tap maps to tiles/objects (TAP_PICK)
 
         public void ShowPieMenu(Point pt, UpdateState state)
         {
+            if (TapDiagnostics) Console.WriteLine("TAP_UNITS uiScreen=" + GameFacade.Screens.CurrentUIScreen.ScreenWidth + "x" + GameFacade.Screens.CurrentUIScreen.ScreenHeight
+                + " viewport=" + GameFacade.GraphicsDevice.Viewport.Width + "x" + GameFacade.GraphicsDevice.Viewport.Height + " backbufferScale=" + World.BackbufferScale
+                + " preciseZoom=" + World.State.PreciseZoom + " dpi=" + FSOEnvironment.DPIScaleFactor);
             if (TapDiagnostics) Console.WriteLine("TAP_ENTER pt=" + pt + " liveMode=" + LiveMode + " activeEntity=" + (ActiveEntity == null ? "NULL" : ActiveEntity.ToString()) + " pieMenu=" + (PieMenu != null));
             if (!LiveMode)
             {
@@ -580,9 +601,7 @@ namespace Simitone.Client.UI.Panels
                 {
                     OldMX = state.MouseState.X;
                     OldMY = state.MouseState.Y;
-                    var newHover = World.GetObjectIDAtScreenPos((int)(state.MouseState.X / FSO.Common.Utils.PPXDepthEngine.EffectiveScale),
-                        (int)(state.MouseState.Y / FSO.Common.Utils.PPXDepthEngine.EffectiveScale),
-                        GameFacade.GraphicsDevice);
+                    var newHover = ObjectAt(World, state.MouseState.X, state.MouseState.Y);
 
                     if (ObjectHover != newHover)
                     {
@@ -769,8 +788,24 @@ namespace Simitone.Client.UI.Panels
                     targetZoom = WorldZoom.Near;
                     BaseScale = 1f;
                 }
-                World.BackbufferScale = TargetZoom / BaseScale;
-                if (World.State.Zoom != targetZoom) World.State.Zoom = targetZoom;
+                if (FSOEnvironment.HighResZoom)
+                {
+                    //always the full resolution sprites (mipmapped when reduced): zooming out really scales the view instead of switching
+                    //to the smaller sprite sets and stretching the result, so there is no change of resolution at the thresholds.
+                    if (TargetZoom < HighResMinZoom) TargetZoom = HighResMinZoom; //far away the view is not drawn reliably (and is not needed)
+                    //The view itself is scaled (zoom in too), so everything is drawn at the real screen resolution: 3D models and sprite edges are not
+                    //enlarged as a picture, which made them blocky.
+                    var precise = TargetZoom;
+                    if (World.State.PreciseZoom != precise) World.State.PreciseZoom = precise;
+                    World.BackbufferScale = 1f;
+                    if (World.State.Zoom != WorldZoom.Near) World.State.Zoom = WorldZoom.Near;
+                    LastZoom = World.State.Zoom; //so the constant "Near" is not read as somebody else changing the zoom
+                }
+                else
+                {
+                    World.BackbufferScale = TargetZoom / BaseScale;
+                    if (World.State.Zoom != targetZoom) World.State.Zoom = targetZoom;
+                }
                 WorldConfig.Current.SmoothZoom = false;
             }
             
@@ -960,7 +995,7 @@ namespace Simitone.Client.UI.Panels
             {
                 World.State.DynamicCutaway = (WallsMode == 1);
                 //first we need to cycle the rooms that are being cutaway. Keep this up even if we're in all-cut mode.
-                var mouseTilePos = World.EstTileAtPosWithScroll(new Vector2(state.MouseState.X, state.MouseState.Y) / FSO.Common.Utils.PPXDepthEngine.EffectiveScale);
+                var mouseTilePos = World.EstTileAtPosWithScroll(ZoomCorrected(World, new Vector2(state.MouseState.X, state.MouseState.Y)) / FSO.Common.Utils.PPXDepthEngine.EffectiveScale);
                 var roomHover = vm.Context.GetRoomAt(LotTilePos.FromBigTile((short)(mouseTilePos.X), (short)(mouseTilePos.Y), World.State.Level));
                 var outside = (vm.Context.RoomInfo[roomHover].Room.IsOutside);
                 if (!outside && !CutRooms.Contains(roomHover))

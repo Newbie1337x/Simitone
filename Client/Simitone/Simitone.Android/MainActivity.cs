@@ -1,4 +1,4 @@
-﻿using Android.App;
+using Android.App;
 using Android.Content.PM;
 using Android.OS;
 using Android.Views;
@@ -67,10 +67,12 @@ namespace Simitone.Android
             FSO.Files.ImageLoader.UseSoftLoad = false;
             // GLES has min/max blending, but MonoGame 3.8.4 refuses BlendFunction.Min/Max there; advanced lighting needs them.
             FSO.Common.Utils.GLBlendEmulation.Enabled = true;
-            FSO.LotView.BlueprintChanges.TimeOfDayStep = 0.004; //~6 game minutes between lighting updates (default 1.4): far fewer static surface re-renders
+            FSO.LotView.BlueprintChanges.TimeOfDayStep = 0.0015; //~2 game minutes between lighting updates: each step is a tiny change of tone (0.004 made the floor visibly pulse); the tiles redraw it in the background
             FSO.LotView.WorldStatic.AmortizedRegen = System.IO.File.Exists(System.IO.Path.Combine(path, "amortize.txt")); //static surface redrawn over several frames into a second buffer
             //static surface as a cache of world blocks (smooth camera movement, no big redraws). On by default; notiled.txt turns it off.
             FSO.LotView.WorldStatic.TiledStatic = !System.IO.File.Exists(System.IO.Path.Combine(path, "notiled.txt"));
+            //full resolution sprites at every zoom (mipmapped when reduced) with a really scaled view (continuous zoom); nohighres.txt turns it off
+            FSO.Common.FSOEnvironment.HighResZoom = !System.IO.File.Exists(System.IO.Path.Combine(path, "nohighres.txt")); //on by default
             FSO.LotView.WorldStatic.DumpSurfaces = System.IO.File.Exists(System.IO.Path.Combine(path, "dumpsurf.txt"));
             if (FSO.LotView.WorldStatic.DumpSurfaces) FSO.Common.Utils.FrameProfiler.Enabled = true;
             FSO.LotView.WorldStatic.PartialUpdates = System.IO.File.Exists(System.IO.Path.Combine(path, "partial.txt")); //experimental, off unless partial.txt exists
@@ -89,7 +91,22 @@ namespace Simitone.Android
             FSO.Client.GlobalSettings.Default.TS1HybridEnable = true;
             FSO.Client.GlobalSettings.Default.TS1HybridPath = path;
             FSO.Client.GlobalSettings.Default.ClientVersion = "0";
-            FSO.Client.GlobalSettings.Default.TargetRefreshRate = 60;
+            //refresh.txt (60, 90 or 120): frame rate the game runs at and asks the display for. 60 by default.
+            int refreshHz = 60;
+            try
+            {
+                var rf = path + "refresh.txt";
+                if (System.IO.File.Exists(rf)) refreshHz = System.Math.Max(30, System.Math.Min(144, int.Parse(System.IO.File.ReadAllText(rf).Trim())));
+            }
+            catch { }
+            FSO.Client.GlobalSettings.Default.TargetRefreshRate = refreshHz;
+            try
+            {
+                var lp = Window.Attributes;
+                lp.PreferredRefreshRate = refreshHz;
+                Window.Attributes = lp;
+            }
+            catch { }
             //0 = simple ambient light (no shadows, cheapest, looks cleanest on Android), 1-3 = advanced lighting (Windows uses 3).
             //Advanced lighting works (see ANDROID_PORT_NOTES.md) but its shadows still look off, so it is opt-in via lightmode.txt below.
             FSO.Client.GlobalSettings.Default.LightingMode = 0;

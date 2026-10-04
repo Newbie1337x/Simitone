@@ -1,4 +1,4 @@
-﻿
+
 using FSO.Client;
 using FSO.Client.Debug;
 using FSO.Client.UI.Controls;
@@ -356,9 +356,42 @@ namespace Simitone.Client.UI.Screens
         }
 
         private int autoSelectCountdown; //debug autostart: frames until the first family member is selected as the active Sim
+        private int autoZoomCountdown = -1, autoZoomLevel; private float autoZoomFloat; private int autoZoomSweep; //debug: autozoom.txt (1-3) sets that zoom level a few seconds after the lot is entered
 
         public override void Update(FSO.Common.Rendering.Framework.Model.UpdateState state)
         {
+            if (autoSelectCountdown == 239 && autoZoomCountdown < 0)
+            {
+                try
+                {
+                    var azf = System.IO.Path.Combine(FSOEnvironment.UserDir, "autozoom.txt");
+                    if (System.IO.File.Exists(azf))
+                    {
+                        var txt = System.IO.File.ReadAllText(azf).Trim();
+                        if (txt.Contains(".")) { autoZoomFloat = float.Parse(txt, System.Globalization.CultureInfo.InvariantCulture); autoZoomLevel = 1; }
+                        else autoZoomLevel = int.Parse(txt);
+                        autoZoomCountdown = 200;
+                        UILotControlTouchHelper.NoZoomSnap = System.IO.File.Exists(System.IO.Path.Combine(FSOEnvironment.UserDir, "nosnap.txt"));
+                    }
+                }
+                catch { }
+            }
+            if (autoZoomSweep != 0 && LotControl != null)
+            {
+                //debug (zoomsweep.txt): zooms in and out continuously between 0.5 and 2 like a pinch would, to look for glitches while zooming
+                UILotControlTouchHelper.NoZoomSnap = true;
+                var z = LotControl.TargetZoom + autoZoomSweep * 0.006f;
+                if (z > 2f) { z = 2f; autoZoomSweep = -1; }
+                if (z < UILotControl.HighResMinZoom) { z = UILotControl.HighResMinZoom; autoZoomSweep = 1; }
+                LotControl.TargetZoom = z;
+            }
+            if (autoZoomCountdown > 0 && --autoZoomCountdown == 0)
+            {
+                if (System.IO.File.Exists(System.IO.Path.Combine(FSOEnvironment.UserDir, "zoomsweep.txt"))) autoZoomSweep = -1;
+                Console.WriteLine("AUTOZOOM " + autoZoomLevel + " " + autoZoomFloat);
+                ZoomLevel = autoZoomLevel;
+                if (autoZoomFloat > 0) LotControl.TargetZoom = autoZoomFloat; //continuous zoom value, as the pinch gesture would set it
+            }
             if (autoSelectCountdown > 0 && --autoSelectCountdown == 0 && vm?.TS1State?.CurrentFamily != null)
             {
                 var member = vm.Context.ObjectQueries.Avatars.FirstOrDefault(x => vm.TS1State.CurrentFamily.RuntimeSubset.Contains(x.Object.OBJ.GUID));

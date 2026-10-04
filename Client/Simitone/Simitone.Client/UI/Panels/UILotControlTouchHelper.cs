@@ -1,4 +1,4 @@
-﻿using FSO.Client.UI.Framework;
+using FSO.Client.UI.Framework;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,6 +18,9 @@ namespace Simitone.Client.UI.Panels
 {
     public class UILotControlTouchHelper : UIElement
     {
+        /// <summary>Debug: leave the zoom where it is instead of snapping to the fixed levels (autozoom.txt with nosnap.txt).</summary>
+        public static bool NoZoomSnap;
+
         private UILotControl Master;
         public HashSet<int> MiceDown = new HashSet<int>();
         private int UpdatesSinceDraw;
@@ -134,7 +137,7 @@ namespace Simitone.Client.UI.Panels
                             if (transitionTo == -1)
                             {
                                 Mode = -1;
-                                var screenMiddle = new Point(GameFacade.Screens.CurrentUIScreen.ScreenWidth / 2, GameFacade.Screens.CurrentUIScreen.ScreenHeight / 2);
+                                var screenMiddle = new Point(GameFacade.GraphicsDevice.Viewport.Width / 2, GameFacade.GraphicsDevice.Viewport.Height / 2) /*touch points are physical pixels, so is the zoom center*/;
                                 Master.ShowPieMenu(((TapPoint - screenMiddle).ToVector2() / Master.World.BackbufferScale).ToPoint() + screenMiddle, state);
                             }
                             else
@@ -147,7 +150,7 @@ namespace Simitone.Client.UI.Panels
                                 else if (++MiceDownTimer > TAP_TIMER)
                                 {
                                     Mode = 3;
-                                    var screenMiddle = new Point(GameFacade.Screens.CurrentUIScreen.ScreenWidth / 2, GameFacade.Screens.CurrentUIScreen.ScreenHeight / 2);
+                                    var screenMiddle = new Point(GameFacade.GraphicsDevice.Viewport.Width / 2, GameFacade.GraphicsDevice.Viewport.Height / 2) /*touch points are physical pixels, so is the zoom center*/;
                                     Master.ShowPieMenu(((TapPoint - screenMiddle).ToVector2() / Master.World.BackbufferScale).ToPoint() + screenMiddle, state);
                                 }
                             }
@@ -265,7 +268,7 @@ namespace Simitone.Client.UI.Panels
             if (Mode == -1)
             {
                 ScrollVelocity *= 0.95f * Math.Min(ScrollVelocity.Length(), 1);
-                if (Master.TargetZoom < 1.25f && ZoomFreezeTime == 0 && !_3d) {
+                if (Master.TargetZoom < 1.25f && ZoomFreezeTime == 0 && !_3d && !NoZoomSnap) {
                     float snapZoom = 1f;
                     float dist = 200f;
                     foreach (var snappable in SnapZooms)
