@@ -22,6 +22,10 @@
     <AndroidAsset Include="..\..\..\FreeSO\TSOClient\tso.content\Content\**\*.*">
       <Link>Content\%(RecursiveDir)%(Filename)%(Extension)</Link>
     </AndroidAsset>
+    <!-- FreeSO's own UI strings (f1xx tables, eg. f102 = motive names); the Simitone UI reads them too. -->
+    <AndroidAsset Include="..\..\..\FreeSO\TSOClient\FSO.Content.TSO\Content\UI\uitext\**\*.*">
+      <Link>Content\UI\uitext\%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </AndroidAsset>
     <AndroidAsset Include="..\Simitone.Client\Content\**\*.*">
       <Link>Content\%(RecursiveDir)%(Filename)%(Extension)</Link>
     </AndroidAsset>

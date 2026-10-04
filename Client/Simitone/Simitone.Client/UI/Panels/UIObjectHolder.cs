@@ -404,14 +404,14 @@ namespace Simitone.Client.UI.Panels
                 }
                 else
                 {
-                    var tilePos = World.EstTileAtPosWithScroll(new Vector2(mpos.X, mpos.Y) / FSOEnvironment.DPIScaleFactor) + Holding.TilePosOffset;
+                    var tilePos = World.EstTileAtPosWithScroll(new Vector2(mpos.X, mpos.Y) / FSO.Common.Utils.PPXDepthEngine.EffectiveScale) + Holding.TilePosOffset;
                     MoveSelected(tilePos, 1);
                 }
             }
             else if (MouseClicked)
             {
                 //not holding an object, but one can be selected
-                var newHover = World.GetObjectIDAtScreenPos(state.MouseState.X, state.MouseState.Y, GameFacade.GraphicsDevice);
+                var newHover = World.GetObjectIDAtScreenPos((int)(state.MouseState.X / FSO.Common.Utils.PPXDepthEngine.EffectiveScale), (int)(state.MouseState.Y / FSO.Common.Utils.PPXDepthEngine.EffectiveScale), GameFacade.GraphicsDevice);
                 if (MouseClicked && (newHover != 0) && (vm.GetObjectById(newHover) is VMGameObject))
                 {
                     var objGroup = vm.GetObjectById(newHover).MultitileGroup;
@@ -431,7 +431,7 @@ namespace Simitone.Client.UI.Panels
                         Holding.CanDelete = canDelete;
                         Holding.MoveTarget = newHover;
                         var estBase = state.MouseState.Position; //FSOEnvironment.SoftwareKeyboard ? new Point(UIScreen.Current.ScreenWidth / 2, UIScreen.Current.ScreenHeight / 2) : state.MouseState.Position;
-                        Holding.TilePosOffset = new Vector2(objBasePos.x / 16f, objBasePos.y / 16f) - World.EstTileAtPosWithScroll(new Vector2(estBase.X, estBase.Y) / FSOEnvironment.DPIScaleFactor);
+                        Holding.TilePosOffset = new Vector2(objBasePos.x / 16f, objBasePos.y / 16f) - World.EstTileAtPosWithScroll(new Vector2(estBase.X, estBase.Y) / FSO.Common.Utils.PPXDepthEngine.EffectiveScale);
                         if (OnPickup != null) OnPickup(Holding, state);
                         //ExecuteEntryPoint(12); //User Pickup
                         if (FSOEnvironment.SoftwareKeyboard) MouseIsDown = false;

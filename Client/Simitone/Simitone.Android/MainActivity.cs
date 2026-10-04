@@ -1,4 +1,4 @@
-using Android.App;
+﻿using Android.App;
 using Android.Content.PM;
 using Android.OS;
 using Android.Views;
@@ -62,10 +62,19 @@ namespace Simitone.Android
             FSO.Common.FSOEnvironment.EnableNPOTMip = false;
             FSO.Common.FSOEnvironment.TexCompress = false;
             FSO.Common.FSOEnvironment.TexCompressSupport = false;
-            FSO.Common.FSOEnvironment.Enable3D = false;
+            //experimental: enable3d.txt turns on the 3D-capable pipeline (the game then starts in Full3D, as on PC)
+            FSO.Common.FSOEnvironment.Enable3D = System.IO.File.Exists(System.IO.Path.Combine(path, "enable3d.txt"));
             FSO.Files.ImageLoader.UseSoftLoad = false;
             // GLES has min/max blending, but MonoGame 3.8.4 refuses BlendFunction.Min/Max there; advanced lighting needs them.
             FSO.Common.Utils.GLBlendEmulation.Enabled = true;
+            FSO.LotView.BlueprintChanges.TimeOfDayStep = 0.004; //~6 game minutes between lighting updates (default 1.4): far fewer static surface re-renders
+            FSO.LotView.WorldStatic.AmortizedRegen = System.IO.File.Exists(System.IO.Path.Combine(path, "amortize.txt")); //static surface redrawn over several frames into a second buffer
+            //static surface as a cache of world blocks (smooth camera movement, no big redraws). On by default; notiled.txt turns it off.
+            FSO.LotView.WorldStatic.TiledStatic = !System.IO.File.Exists(System.IO.Path.Combine(path, "notiled.txt"));
+            FSO.LotView.WorldStatic.DumpSurfaces = System.IO.File.Exists(System.IO.Path.Combine(path, "dumpsurf.txt"));
+            if (FSO.LotView.WorldStatic.DumpSurfaces) FSO.Common.Utils.FrameProfiler.Enabled = true;
+            FSO.LotView.WorldStatic.PartialUpdates = System.IO.File.Exists(System.IO.Path.Combine(path, "partial.txt")); //experimental, off unless partial.txt exists
+            FSO.Common.Utils.FrameProfiler.Enabled = true; FSO.Common.Utils.FrameProfiler.SyncGpu = System.IO.File.Exists(System.IO.Path.Combine(path, "gpusync.txt")); //worst-case section times are added to the FPS log line
 
             try
             {

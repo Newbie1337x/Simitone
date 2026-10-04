@@ -227,6 +227,23 @@ namespace Simitone.Client.UI.Screens
             };
             Add(TS1NeighPanel);
             Add(switcher);
+
+            //debug aid: a file UserDir/autostart.txt containing a house number (eg. 7 = the tutorial house) enters that house straight away,
+            //so the game can be tested on a device without anyone tapping through the neighbourhood screen.
+            try
+            {
+                var autoFile = System.IO.Path.Combine(FSOEnvironment.UserDir, "autostart.txt");
+                if (System.IO.File.Exists(autoFile) && short.TryParse(System.IO.File.ReadAllText(autoFile).Trim(), out var autoHouse))
+                {
+                    GameThread.NextUpdate((state) =>
+                    {
+                        Console.WriteLine("AUTOSTART house " + autoHouse);
+                        PlayHouse(autoHouse, switcher);
+                        autoSelectCountdown = 240;
+                    });
+                }
+            }
+            catch (Exception e) { Console.WriteLine("AUTOSTART failed " + e.Message); }
         }
 
         public void PlayHouse(short house, UIElement switcher)
@@ -338,8 +355,15 @@ namespace Simitone.Client.UI.Screens
             vm.ResetTickAlign();
         }
 
+        private int autoSelectCountdown; //debug autostart: frames until the first family member is selected as the active Sim
+
         public override void Update(FSO.Common.Rendering.Framework.Model.UpdateState state)
         {
+            if (autoSelectCountdown > 0 && --autoSelectCountdown == 0 && vm?.TS1State?.CurrentFamily != null)
+            {
+                var member = vm.Context.ObjectQueries.Avatars.FirstOrDefault(x => vm.TS1State.CurrentFamily.RuntimeSubset.Contains(x.Object.OBJ.GUID));
+                if (member != null) vm.SendCommand(new VMNetChangeControlCmd() { TargetID = member.ObjectID });
+            }
             GameFacade.Game.IsFixedTimeStep = (vm == null || vm.Ready);
             
             Visible = World?.Visible != false && World?.State.Cameras.HideUI != true;

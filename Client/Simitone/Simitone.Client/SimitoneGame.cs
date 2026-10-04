@@ -1,4 +1,4 @@
-/*
+﻿/*
 This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 If a copy of the MPL was not distributed with this file, You can obtain one at
 http://mozilla.org/MPL/2.0/.
@@ -107,6 +107,19 @@ namespace Simitone.Client
                 //pick a scale that gives a logical UI roughly MobileLogicalHeight tall, whatever the screen resolution is.
                 FSOEnvironment.DPIScaleFactor = Math.Max(1f, GraphicsDevice.Viewport.Height / MobileLogicalHeight);
                 Console.WriteLine("UI_SCALE viewport=" + GraphicsDevice.Viewport.Width + "x" + GraphicsDevice.Viewport.Height + " dpiScale=" + FSOEnvironment.DPIScaleFactor);
+            }
+            //touch devices render the 2D world at logical resolution (screen / UI scale): same look, far fewer pixels to fill.
+            //The scale comes from the device's own screen size (see above), never a fixed resolution. 3D keeps full resolution.
+            if (FSOEnvironment.SoftwareKeyboard && !FSOEnvironment.Enable3D && FSOEnvironment.DPIScaleFactor > 1f)
+            {
+                //Opt-in only (renderscale.txt): rendering below native resolution blurs the pixel art, so it is not a default performance fix.
+                try
+                {
+                    var rsFile = System.IO.Path.Combine(FSOEnvironment.UserDir, "renderscale.txt"); //debug aid: override with a number, 1 = full resolution
+                    if (System.IO.File.Exists(rsFile)) PPXDepthEngine.RenderScale = float.Parse(System.IO.File.ReadAllText(rsFile).Trim(), System.Globalization.CultureInfo.InvariantCulture);
+                }
+                catch { }
+                Console.WriteLine("RENDER_SCALE " + PPXDepthEngine.RenderScale);
             }
             if (FSOEnvironment.DPIScaleFactor != 1)
             {
@@ -315,8 +328,12 @@ namespace Simitone.Client
 
             if (HITVM.Get() != null) HITVM.Get().Tick();
 
+            var updateStart = System.Diagnostics.Stopwatch.GetTimestamp();
             try {
                 base.Update(gameTime);
+                var ums = (System.Diagnostics.Stopwatch.GetTimestamp() - updateStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                lastUpdateMs = ums;
+                if (ums > maxUpdateMs) maxUpdateMs = ums;
             } catch (Exception e) {
                 Console.WriteLine("GAME_CRASH_UPDATE " + e.ToString());
                 try { System.IO.File.WriteAllText(System.IO.Path.Combine(FSOEnvironment.UserDir, "crash.txt"), e.ToString()); } catch { }
@@ -328,17 +345,30 @@ namespace Simitone.Client
         private int fpsFrames;
         private System.Diagnostics.Stopwatch fpsWatch = System.Diagnostics.Stopwatch.StartNew();
 
+        private double maxDrawMs, maxUpdateMs, lastUpdateMs, lastDrawMs;
+        private long lastDrawTs;
+        private System.Diagnostics.Stopwatch frameWatch = new System.Diagnostics.Stopwatch();
+
         protected override void Draw(GameTime gameTime)
         {
             fpsFrames++;
             if (fpsWatch.ElapsedMilliseconds >= 2000)
             {
-                Console.WriteLine("FPS " + (fpsFrames * 1000f / fpsWatch.ElapsedMilliseconds).ToString("0.0") + " lighting=" + WorldConfig.Current.LightingMode);
+                Console.WriteLine("FPS " + (fpsFrames * 1000f / fpsWatch.ElapsedMilliseconds).ToString("0.0") + " lighting=" + WorldConfig.Current.LightingMode
+                    + " maxDrawMs=" + maxDrawMs.ToString("0") + " maxUpdateMs=" + maxUpdateMs.ToString("0") + " | " + FrameProfiler.Dump());
                 fpsFrames = 0;
+                maxDrawMs = 0; maxUpdateMs = 0;
                 fpsWatch.Restart();
             }
+            var nowTs = System.Diagnostics.Stopwatch.GetTimestamp();
+            if (lastDrawTs != 0) FrameProfiler.EndFrame((nowTs - lastDrawTs) * 1000.0 / System.Diagnostics.Stopwatch.Frequency, lastUpdateMs, lastDrawMs);
+            lastDrawTs = nowTs;
+            frameWatch.Restart();
             try {
                 base.Draw(gameTime);
+                var ms = frameWatch.Elapsed.TotalMilliseconds;
+                lastDrawMs = ms;
+                if (ms > maxDrawMs) maxDrawMs = ms;
             } catch (Exception e) {
                 Console.WriteLine("GAME_CRASH_DRAW " + e.ToString());
                 try { System.IO.File.WriteAllText(System.IO.Path.Combine(FSOEnvironment.UserDir, "crash.txt"), e.ToString()); } catch { }

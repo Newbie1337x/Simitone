@@ -415,8 +415,11 @@ namespace Simitone.Client.UI.Panels
                 CustomControl.Modifiers &= ~mod;
         }
 
+        public static bool TapDiagnostics = true; //debug: logs how a tap maps to tiles/objects (TAP_PICK)
+
         public void ShowPieMenu(Point pt, UpdateState state)
         {
+            if (TapDiagnostics) Console.WriteLine("TAP_ENTER pt=" + pt + " liveMode=" + LiveMode + " activeEntity=" + (ActiveEntity == null ? "NULL" : ActiveEntity.ToString()) + " pieMenu=" + (PieMenu != null));
             if (!LiveMode)
             {
                 /*
@@ -433,15 +436,36 @@ namespace Simitone.Client.UI.Panels
             {
                 VMEntity obj;
                 //get new pie menu, make new pie menu panel for it
-                var tilePos = World.EstTileAtPosWithScroll(new Vector2(pt.X, pt.Y) / FSOEnvironment.DPIScaleFactor);
+                var tilePos = World.EstTileAtPosWithScroll(new Vector2(pt.X, pt.Y) / FSO.Common.Utils.PPXDepthEngine.EffectiveScale);
+                if (TapDiagnostics)
+                {
+                    var tileRaw = World.EstTileAtPosWithScroll(new Vector2(pt.X, pt.Y));
+                    var dpi = FSO.Common.Utils.PPXDepthEngine.EffectiveScale;
+                    var objDiv = World.GetObjectIDAtScreenPos((int)(pt.X / dpi), (int)(pt.Y / dpi), GameFacade.GraphicsDevice);
+                    var objRaw = World.GetObjectIDAtScreenPos(pt.X, pt.Y, GameFacade.GraphicsDevice);
+                    Func<Vector2, string> nearest = (t) =>
+                    {
+                        VMEntity best = null; float bd = float.MaxValue;
+                        foreach (var e in vm.Entities)
+                        {
+                            if (!(e is VMGameObject) || e.Position.Level != World.State.Level || e.Position == LotTilePos.OUT_OF_WORLD) continue;
+                            var d = (new Vector2(e.Position.x / 16f, e.Position.y / 16f) - t).Length();
+                            if (d < bd) { bd = d; best = e; }
+                        }
+                        return best + "@" + bd.ToString("0.0");
+                    };
+                    Console.WriteLine("TAP_NEAREST div=" + nearest(new Vector2(tilePos.X, tilePos.Y)) + " raw=" + nearest(new Vector2(tileRaw.X, tileRaw.Y)));
+                    Console.WriteLine("TAP_PICK raw=(" + pt.X + "," + pt.Y + ") dpi=" + dpi + " tileDiv=" + tilePos + " tileRaw=" + tileRaw
+                        + " objDiv=" + objDiv + ":" + vm.GetObjectById(objDiv) + " objRaw=" + objRaw + ":" + vm.GetObjectById(objRaw) + " renderScale=" + FSO.Common.Utils.PPXDepthEngine.RenderScale);
+                }
 
                 LotTilePos targetPos = LotTilePos.FromBigTile((short)tilePos.X, (short)tilePos.Y, World.State.Level);
                 if (vm.Context.SolidToAvatars(targetPos).Solid) targetPos = LotTilePos.OUT_OF_WORLD;
 
                 GotoObject.SetPosition(targetPos, Direction.NORTH, vm.Context);
 
-                var newHover = World.GetObjectIDAtScreenPos(pt.X,
-                    pt.Y,
+                var newHover = World.GetObjectIDAtScreenPos((int)(pt.X / FSO.Common.Utils.PPXDepthEngine.EffectiveScale),
+                    (int)(pt.Y / FSO.Common.Utils.PPXDepthEngine.EffectiveScale),
                     GameFacade.GraphicsDevice);
 
                 ObjectHover = newHover;
@@ -556,8 +580,8 @@ namespace Simitone.Client.UI.Panels
                 {
                     OldMX = state.MouseState.X;
                     OldMY = state.MouseState.Y;
-                    var newHover = World.GetObjectIDAtScreenPos(state.MouseState.X,
-                        state.MouseState.Y,
+                    var newHover = World.GetObjectIDAtScreenPos((int)(state.MouseState.X / FSO.Common.Utils.PPXDepthEngine.EffectiveScale),
+                        (int)(state.MouseState.Y / FSO.Common.Utils.PPXDepthEngine.EffectiveScale),
                         GameFacade.GraphicsDevice);
 
                     if (ObjectHover != newHover)
@@ -818,7 +842,7 @@ namespace Simitone.Client.UI.Panels
                         RMBScrollX = state.MouseState.X;
                         RMBScrollY = state.MouseState.Y;
                         scrollBy /= 128f;
-                        scrollBy /= FSOEnvironment.DPIScaleFactor;
+                        scrollBy /= FSO.Common.Utils.PPXDepthEngine.EffectiveScale;
                     }
                     else
                     {
@@ -936,7 +960,7 @@ namespace Simitone.Client.UI.Panels
             {
                 World.State.DynamicCutaway = (WallsMode == 1);
                 //first we need to cycle the rooms that are being cutaway. Keep this up even if we're in all-cut mode.
-                var mouseTilePos = World.EstTileAtPosWithScroll(new Vector2(state.MouseState.X, state.MouseState.Y) / FSOEnvironment.DPIScaleFactor);
+                var mouseTilePos = World.EstTileAtPosWithScroll(new Vector2(state.MouseState.X, state.MouseState.Y) / FSO.Common.Utils.PPXDepthEngine.EffectiveScale);
                 var roomHover = vm.Context.GetRoomAt(LotTilePos.FromBigTile((short)(mouseTilePos.X), (short)(mouseTilePos.Y), World.State.Level));
                 var outside = (vm.Context.RoomInfo[roomHover].Room.IsOutside);
                 if (!outside && !CutRooms.Contains(roomHover))
