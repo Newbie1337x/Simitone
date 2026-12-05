@@ -73,6 +73,7 @@ namespace Simitone.Android
             FSO.LotView.WorldStatic.TiledStatic = !System.IO.File.Exists(System.IO.Path.Combine(path, "notiled.txt"));
             //full resolution sprites at every zoom (mipmapped when reduced) with a really scaled view (continuous zoom); nohighres.txt turns it off
             FSO.Common.FSOEnvironment.HighResZoom = !System.IO.File.Exists(System.IO.Path.Combine(path, "nohighres.txt")); //on by default
+            FSO.Common.Utils.PPXDepthEngine.EdgeAA = !System.IO.File.Exists(System.IO.Path.Combine(path, "noaa.txt")); //FXAA on the world image; noaa.txt turns it off
             FSO.LotView.WorldStatic.DumpSurfaces = System.IO.File.Exists(System.IO.Path.Combine(path, "dumpsurf.txt"));
             if (FSO.LotView.WorldStatic.DumpSurfaces) FSO.Common.Utils.FrameProfiler.Enabled = true;
             FSO.LotView.WorldStatic.PartialUpdates = System.IO.File.Exists(System.IO.Path.Combine(path, "partial.txt")); //experimental, off unless partial.txt exists
